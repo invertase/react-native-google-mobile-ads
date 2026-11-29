@@ -55,17 +55,14 @@ RCT_EXPORT_METHOD(eventsNotifyReady : (BOOL)ready) {
   [[RNRCTEventEmitter shared] notifyJsReady:ready];
 }
 
-RCT_EXPORT_METHOD(eventsGetListeners
-                  : (RCTPromiseResolveBlock)resolve rejecter
-                  : (RCTPromiseRejectBlock)reject) {
+RCT_EXPORT_METHOD(eventsGetListeners : (RCTPromiseResolveBlock)
+                      resolve rejecter : (RCTPromiseRejectBlock)reject) {
   resolve([[RNRCTEventEmitter shared] getListenersDictionary]);
 }
 
-RCT_EXPORT_METHOD(eventsPing
-                  : (NSString *)eventName eventBody
-                  : (NSDictionary *)eventBody resolver
-                  : (RCTPromiseResolveBlock)resolve rejecter
-                  : (RCTPromiseRejectBlock)reject) {
+RCT_EXPORT_METHOD(eventsPing : (NSString *)eventName eventBody : (NSDictionary *)
+                      eventBody resolver : (RCTPromiseResolveBlock)
+                          resolve rejecter : (RCTPromiseRejectBlock)reject) {
   [[RNRCTEventEmitter shared] sendEventWithName:eventName body:eventBody];
   resolve(eventBody);
 }

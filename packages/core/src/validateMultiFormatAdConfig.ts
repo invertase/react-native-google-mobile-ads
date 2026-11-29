@@ -31,14 +31,14 @@ import { validateCustomFormatIds } from './validateCustomNativeAdRequestOptions'
 
 const ALLOWED_FORMATS: ReadonlySet<string> = new Set([AdFormat.NATIVE, AdFormat.BANNER]);
 
-const FIXED_BANNER_SIZES: ReadonlySet<string> = new Set([
+const FIXED_BANNER_SIZE_VALUES = [
   BannerAdSize.BANNER,
   BannerAdSize.FULL_BANNER,
   BannerAdSize.LARGE_BANNER,
   BannerAdSize.LEADERBOARD,
   BannerAdSize.MEDIUM_RECTANGLE,
   BannerAdSize.WIDE_SKYSCRAPER,
-]);
+] as const;
 
 const ILLEGAL_BANNER_SIZES: ReadonlySet<string> = new Set([
   'ANCHORED_ADAPTIVE_BANNER',
@@ -49,6 +49,14 @@ const ILLEGAL_BANNER_SIZES: ReadonlySet<string> = new Set([
 
 function isCustomSizeString(value: string): boolean {
   return /^[0-9]+x[0-9]+$/.test(value);
+}
+
+function isFixedBannerEnum(size: string): size is (typeof FIXED_BANNER_SIZE_VALUES)[number] {
+  return (FIXED_BANNER_SIZE_VALUES as readonly string[]).includes(size);
+}
+
+function isWxHMultiFormatBannerSize(size: string): size is `${number}x${number}` {
+  return isCustomSizeString(size);
 }
 
 function assertBannerSize(size: unknown, index: number): MultiFormatBannerSize {
@@ -75,8 +83,8 @@ function assertBannerSize(size: unknown, index: number): MultiFormatBannerSize {
     );
   }
 
-  if (FIXED_BANNER_SIZES.has(size) || isCustomSizeString(size)) {
-    return size as MultiFormatBannerSize;
+  if (isFixedBannerEnum(size) || isWxHMultiFormatBannerSize(size)) {
+    return size;
   }
 
   throw new Error(

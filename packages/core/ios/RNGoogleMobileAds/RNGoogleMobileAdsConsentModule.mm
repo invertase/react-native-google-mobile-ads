@@ -87,10 +87,8 @@ RCT_EXPORT_MODULE();
 }
 #endif
 
-RCT_EXPORT_METHOD(requestInfoUpdate
-                  : (NSDictionary *)options
-                  : (RCTPromiseResolveBlock)resolve
-                  : (RCTPromiseRejectBlock)reject) {
+RCT_EXPORT_METHOD(requestInfoUpdate : (NSDictionary *)options : (RCTPromiseResolveBlock)
+                      resolve : (RCTPromiseRejectBlock)reject) {
 #if !TARGET_OS_MACCATALYST
   UMPRequestParameters *parameters = [[UMPRequestParameters alloc] init];
   UMPDebugSettings *debugSettings = [[UMPDebugSettings alloc] init];
@@ -127,15 +125,13 @@ RCT_EXPORT_METHOD(showForm : (RCTPromiseResolveBlock)resolve : (RCTPromiseReject
   [self showForm:resolve reject:reject];
 }
 
-RCT_EXPORT_METHOD(showPrivacyOptionsForm
-                  : (RCTPromiseResolveBlock)resolve
-                  : (RCTPromiseRejectBlock)reject) {
+RCT_EXPORT_METHOD(showPrivacyOptionsForm : (RCTPromiseResolveBlock)resolve : (RCTPromiseRejectBlock)
+                      reject) {
   [self showPrivacyOptionsForm:resolve reject:reject];
 }
 
-RCT_EXPORT_METHOD(loadAndShowConsentFormIfRequired
-                  : (RCTPromiseResolveBlock)resolve
-                  : (RCTPromiseRejectBlock)reject) {
+RCT_EXPORT_METHOD(loadAndShowConsentFormIfRequired : (RCTPromiseResolveBlock)
+                      resolve : (RCTPromiseRejectBlock)reject) {
   [self loadAndShowConsentFormIfRequired:resolve reject:reject];
 }
 
@@ -145,9 +141,8 @@ RCT_EXPORT_METHOD(reset) {
 #endif
 }
 
-RCT_EXPORT_METHOD(getConsentInfo
-                  : (RCTPromiseResolveBlock)resolve
-                  : (RCTPromiseRejectBlock)reject) {
+RCT_EXPORT_METHOD(getConsentInfo : (RCTPromiseResolveBlock)resolve : (RCTPromiseRejectBlock)
+                      reject) {
   [self getConsentInfo:resolve reject:reject];
 }
 
@@ -159,21 +154,18 @@ RCT_EXPORT_METHOD(getGppString : (RCTPromiseResolveBlock)resolve : (RCTPromiseRe
   [self getGppString:resolve reject:reject];
 }
 
-RCT_EXPORT_METHOD(getGdprApplies
-                  : (RCTPromiseResolveBlock)resolve
-                  : (RCTPromiseRejectBlock)reject) {
+RCT_EXPORT_METHOD(getGdprApplies : (RCTPromiseResolveBlock)resolve : (RCTPromiseRejectBlock)
+                      reject) {
   [self getGdprApplies:resolve reject:reject];
 }
 
-RCT_EXPORT_METHOD(getPurposeConsents
-                  : (RCTPromiseResolveBlock)resolve
-                  : (RCTPromiseRejectBlock)reject) {
+RCT_EXPORT_METHOD(getPurposeConsents : (RCTPromiseResolveBlock)resolve : (RCTPromiseRejectBlock)
+                      reject) {
   [self getPurposeConsents:resolve reject:reject];
 }
 
-RCT_EXPORT_METHOD(getPurposeLegitimateInterests
-                  : (RCTPromiseResolveBlock)resolve
-                  : (RCTPromiseRejectBlock)reject) {
+RCT_EXPORT_METHOD(getPurposeLegitimateInterests : (RCTPromiseResolveBlock)
+                      resolve : (RCTPromiseRejectBlock)reject) {
   [self getPurposeLegitimateInterests:resolve reject:reject];
 }
 

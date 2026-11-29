@@ -23,6 +23,8 @@ updates:
         exclude-patterns:
           - 'react'
           - '@types/react'
+          - '@types/react-test-renderer'
+          - 'react-test-renderer'
           - 'react-native'
           - 'react-native-*'
           - '@react-native/*'

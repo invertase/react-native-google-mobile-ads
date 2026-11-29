@@ -276,272 +276,258 @@ static NSMutableDictionary *RNGMANativeAdPayload(GADNativeAd *nativeAd) {
   return payload;
 }
 
-RCT_EXPORT_METHOD(load
-                  : (NSString *)adUnitId requestOptions
-                  : (NSDictionary *)requestOptions resolve
-                  : (RCTPromiseResolveBlock)resolve reject
-                  : (RCTPromiseRejectBlock)reject {
-                    RNGMANativeAdHolder *adHolder =
-                        [[RNGMANativeAdHolder alloc] initWithNativeModule:self
-                                                                 adUnitId:adUnitId
-                                                           requestOptions:requestOptions];
-
-                    [adHolder loadWithCompletionHandler:^(GADNativeAd *nativeAd, NSError *error) {
-                      if (error != nil) {
-                        // Keep legacy `ERROR_LOAD` as `code` (additive-only); put detail in
-                        // `reason`.
-                        NSMutableDictionary *userInfo =
-                            [RNGoogleMobileAdsCommon adErrorPayloadFromAdError:error phase:@"load"];
-                        NSString *reason = userInfo[@"reason"] ?: @"unknown";
-                        userInfo[@"code"] = @"ERROR_LOAD";
-                        userInfo[@"reason"] = reason;
-                        userInfo[@"message"] = error.description ?: userInfo[@"message"] ?: @"";
-                        NSDictionary *responseInfo = [RNGoogleMobileAdsResponseInfo
-                            dictionaryFromResponseInfo:[RNGoogleMobileAdsResponseInfo
-                                                           responseInfoFromLoadError:error]
-                                               compact:NO];
-                        if (responseInfo != nil) {
-                          userInfo[@"responseInfo"] = responseInfo;
-                        }
-                        [RNSharedUtils rejectPromiseWithUserInfo:reject userInfo:userInfo];
-                        return;
-                      }
-
-                      NSString *responseId = nativeAd.responseInfo.responseIdentifier;
-                      if (responseId == nil) {
-                        // Build via NSMutableDictionary — multi-entry @{…} inside RCT_EXPORT_METHOD
-                        // is a preprocessor footgun (commas become extra macro args).
-                        NSMutableDictionary *userInfo = [NSMutableDictionary dictionary];
-                        userInfo[@"code"] = @"ERROR_LOAD";
-                        userInfo[@"message"] =
-                            @"Failed to get a valid response ID from the loaded ad.";
-                        userInfo[@"reason"] = @"unknown";
-                        userInfo[@"phase"] = @"load";
-                        [RNSharedUtils rejectPromiseWithUserInfo:reject userInfo:userInfo];
-                        return;
-                      }
-
-                      [_adHolders setValue:adHolder forKey:responseId];
-                      [RNGoogleMobileAdsNativeAdRegistry setNativeAd:nativeAd
-                                                       forResponseId:responseId];
-
-                      resolve(RNGMANativeAdPayload(nativeAd));
-                    }];
-                  })
-
-RCT_EXPORT_METHOD(destroy
-                  : (NSString *)responseId {
-                    if (responseId.length == 0) {
-                      return;
-                    }
-                    id holder = [_adHolders objectForKey:responseId];
-                    if ([holder respondsToSelector:@selector(dispose)]) {
-                      [holder dispose];
-                    }
-                    [_adHolders removeObjectForKey:responseId];
-                    [RNGoogleMobileAdsNativeAdRegistry removeNativeAdForResponseId:responseId];
-
-                    NSArray<NSString *> *handleIds =
-                        [_handleIdToResponseId allKeysForObject:responseId];
-                    for (NSString *handleId in handleIds) {
-                      [_handleIdToResponseId removeObjectForKey:handleId];
-                    }
-                  });
-
 RCT_EXPORT_METHOD(
-    loadMultiFormat
-    : (NSString *)adUnitId requestOptions
-    : (NSDictionary *)requestOptions resolve
-    : (RCTPromiseResolveBlock)resolve reject
-    : (RCTPromiseRejectBlock)reject {
-      NSString *handleId = [[NSUUID UUID] UUIDString];
+    load : (NSString *)adUnitId requestOptions : (NSDictionary *)requestOptions resolve : (
+        RCTPromiseResolveBlock)resolve reject : (RCTPromiseRejectBlock)reject {
+      RNGMANativeAdHolder *adHolder =
+          [[RNGMANativeAdHolder alloc] initWithNativeModule:self
+                                                   adUnitId:adUnitId
+                                             requestOptions:requestOptions];
 
-      NSArray *formats = requestOptions[@"formats"];
-      BOOL wantsNative = NO;
-      BOOL wantsBanner = NO;
-      if ([formats isKindOfClass:[NSArray class]]) {
-        for (id format in formats) {
-          if (![format isKindOfClass:[NSString class]]) {
-            continue;
-          }
-          if ([format isEqualToString:@"native"]) {
-            wantsNative = YES;
-          } else if ([format isEqualToString:@"banner"]) {
-            wantsBanner = YES;
-          }
-        }
-      }
-
-      if (!wantsNative && !wantsBanner) {
-        NSMutableDictionary *payload = [NSMutableDictionary dictionary];
-        payload[@"format"] = @"none";
-        NSMutableDictionary *err = [NSMutableDictionary dictionary];
-        err[@"code"] = @"invalid-request";
-        err[@"message"] =
-            @"Multi-format load requires formats to include 'native' and/or 'banner'.";
-        err[@"reason"] = @"invalid-request";
-        err[@"phase"] = @"load";
-        payload[@"error"] = err;
-        resolve(payload);
-        return;
-      }
-
-      if (wantsBanner) {
-        NSArray *bannerSizes = requestOptions[@"bannerSizes"];
-        BOOL hasSize = NO;
-        if ([bannerSizes isKindOfClass:[NSArray class]]) {
-          for (id sizeValue in bannerSizes) {
-            if ([sizeValue isKindOfClass:[NSString class]] && [(NSString *)sizeValue length] > 0) {
-              hasSize = YES;
-              break;
-            }
-          }
-        }
-        if (!hasSize) {
-          NSMutableDictionary *payload = [NSMutableDictionary dictionary];
-          payload[@"format"] = @"none";
-          NSMutableDictionary *err = [NSMutableDictionary dictionary];
-          err[@"code"] = @"invalid-request";
-          err[@"message"] = @"Multi-format banner load requires a non-empty bannerSizes array.";
-          err[@"reason"] = @"invalid-request";
-          err[@"phase"] = @"load";
-          payload[@"error"] = err;
-          resolve(payload);
-          return;
-        }
-      }
-
-      RNGMAMultiFormatAdHolder *adHolder =
-          [[RNGMAMultiFormatAdHolder alloc] initWithNativeModule:self
-                                                        adUnitId:adUnitId
-                                                  requestOptions:requestOptions];
-
-      [adHolder loadWithCompletionHandler:^(GADNativeAd *nativeAd, GAMBannerView *bannerView,
-                                            GADCustomNativeAd *customNativeAd, NSError *error) {
-        // NSMutableDictionary avoids @{…} commas inside RCT_EXPORT_METHOD.
-        NSMutableDictionary *payload = [NSMutableDictionary dictionary];
-        payload[@"handleId"] = handleId;
-
+      [adHolder loadWithCompletionHandler:^(GADNativeAd *nativeAd, NSError *error) {
         if (error != nil) {
-          payload[@"format"] = @"none";
-          NSMutableDictionary *err = [RNGoogleMobileAdsCommon adErrorPayloadFromAdError:error
-                                                                                  phase:@"load"];
+          // Keep legacy `ERROR_LOAD` as `code` (additive-only); put detail in
+          // `reason`.
+          NSMutableDictionary *userInfo =
+              [RNGoogleMobileAdsCommon adErrorPayloadFromAdError:error phase:@"load"];
+          NSString *reason = userInfo[@"reason"] ?: @"unknown";
+          userInfo[@"code"] = @"ERROR_LOAD";
+          userInfo[@"reason"] = reason;
+          userInfo[@"message"] = error.description ?: userInfo[@"message"] ?: @"";
           NSDictionary *responseInfo = [RNGoogleMobileAdsResponseInfo
               dictionaryFromResponseInfo:[RNGoogleMobileAdsResponseInfo
                                              responseInfoFromLoadError:error]
                                  compact:NO];
           if (responseInfo != nil) {
-            err[@"responseInfo"] = responseInfo;
-            payload[@"responseInfo"] = responseInfo;
+            userInfo[@"responseInfo"] = responseInfo;
           }
-          payload[@"error"] = err;
-          [adHolder dispose];
-          resolve(payload);
+          [RNSharedUtils rejectPromiseWithUserInfo:reject userInfo:userInfo];
           return;
         }
 
-        if (nativeAd != nil) {
-          // Prefer SDK response id; fall back to handleId (matches Android).
-          NSString *responseId = nativeAd.responseInfo.responseIdentifier ?: handleId;
-
-          [_adHolders setValue:adHolder forKey:responseId];
-          [_handleIdToResponseId setValue:responseId forKey:handleId];
-          [RNGoogleMobileAdsNativeAdRegistry setNativeAd:nativeAd forResponseId:responseId];
-
-          NSMutableDictionary *nativePayload = RNGMANativeAdPayload(nativeAd);
-          nativePayload[@"responseId"] = responseId;
-          [payload addEntriesFromDictionary:nativePayload];
-          payload[@"format"] = @"native";
-          payload[@"handleId"] = handleId;
-          resolve(payload);
+        NSString *responseId = nativeAd.responseInfo.responseIdentifier;
+        if (responseId == nil) {
+          // Build via NSMutableDictionary — multi-entry @{…} inside RCT_EXPORT_METHOD
+          // is a preprocessor footgun (commas become extra macro args).
+          NSMutableDictionary *userInfo = [NSMutableDictionary dictionary];
+          userInfo[@"code"] = @"ERROR_LOAD";
+          userInfo[@"message"] = @"Failed to get a valid response ID from the loaded ad.";
+          userInfo[@"reason"] = @"unknown";
+          userInfo[@"phase"] = @"load";
+          [RNSharedUtils rejectPromiseWithUserInfo:reject userInfo:userInfo];
           return;
         }
 
-        if (customNativeAd != nil) {
-          [self rngmaRegisterMultiFormatCustomNativeAd:customNativeAd
-                                              handleId:handleId
-                                        requestOptions:requestOptions
-                                               payload:payload];
-          [adHolder dispose];
-          resolve(payload);
-          return;
-        }
+        [_adHolders setValue:adHolder forKey:responseId];
+        [RNGoogleMobileAdsNativeAdRegistry setNativeAd:nativeAd forResponseId:responseId];
 
-        if (bannerView != nil) {
-          [self setBannerView:bannerView forHandleId:handleId];
-          [adHolder relinquishBannerView];
-          [adHolder dispose];
-
-          CGSize size = CGSizeFromGADAdSize(bannerView.adSize);
-          payload[@"format"] = @"banner";
-          payload[@"width"] = @(size.width);
-          payload[@"height"] = @(size.height);
-          NSDictionary *responseInfo =
-              [RNGoogleMobileAdsResponseInfo dictionaryFromResponseInfo:bannerView.responseInfo
-                                                                compact:NO];
-          payload[@"responseInfo"] = responseInfo ?: [NSNull null];
-          resolve(payload);
-          return;
-        }
-
-        payload[@"format"] = @"none";
-        [adHolder dispose];
-        resolve(payload);
+        resolve(RNGMANativeAdPayload(nativeAd));
       }];
     })
 
-RCT_EXPORT_METHOD(destroyHandle
-                  : (NSString *)handleId {
-                    if (handleId.length == 0) {
-                      return;
-                    }
+RCT_EXPORT_METHOD(destroy : (NSString *)responseId {
+  if (responseId.length == 0) {
+    return;
+  }
+  id holder = [_adHolders objectForKey:responseId];
+  if ([holder respondsToSelector:@selector(dispose)]) {
+    [holder dispose];
+  }
+  [_adHolders removeObjectForKey:responseId];
+  [RNGoogleMobileAdsNativeAdRegistry removeNativeAdForResponseId:responseId];
 
-                    if (RNGMASharedBannerHolders()[handleId] != nil) {
-                      [self removeBannerViewForHandleId:handleId];
-                      return;
-                    }
+  NSArray<NSString *> *handleIds = [_handleIdToResponseId allKeysForObject:responseId];
+  for (NSString *handleId in handleIds) {
+    [_handleIdToResponseId removeObjectForKey:handleId];
+  }
+});
 
-                    NSString *responseId = _handleIdToResponseId[handleId];
-                    if (responseId != nil) {
-                      [_handleIdToResponseId removeObjectForKey:handleId];
-                      id holder = [_adHolders objectForKey:responseId];
-                      if ([holder respondsToSelector:@selector(dispose)]) {
-                        [holder dispose];
-                      }
-                      [_adHolders removeObjectForKey:responseId];
-                      [RNGoogleMobileAdsNativeAdRegistry removeNativeAdForResponseId:responseId];
-                    }
-                  });
+RCT_EXPORT_METHOD(
+    loadMultiFormat : (NSString *)adUnitId requestOptions : (NSDictionary *)requestOptions
+        resolve : (RCTPromiseResolveBlock)resolve reject : (RCTPromiseRejectBlock)reject {
+          NSString *handleId = [[NSUUID UUID] UUIDString];
 
-RCT_EXPORT_METHOD(loadCustomNative
-                  : (NSString *)adUnitId requestOptions
-                  : (NSDictionary *)requestOptions resolve
-                  : (RCTPromiseResolveBlock)resolve reject
-                  : (RCTPromiseRejectBlock)reject {
-                    [self rngmaLoadCustomNative:adUnitId
-                                 requestOptions:requestOptions
-                                        resolve:resolve
-                                         reject:reject];
-                  })
+          NSArray *formats = requestOptions[@"formats"];
+          BOOL wantsNative = NO;
+          BOOL wantsBanner = NO;
+          if ([formats isKindOfClass:[NSArray class]]) {
+            for (id format in formats) {
+              if (![format isKindOfClass:[NSString class]]) {
+                continue;
+              }
+              if ([format isEqualToString:@"native"]) {
+                wantsNative = YES;
+              } else if ([format isEqualToString:@"banner"]) {
+                wantsBanner = YES;
+              }
+            }
+          }
 
-RCT_EXPORT_METHOD(performCustomNativeClick
-                  : (NSString *)adId assetName
-                  : (NSString *)assetName resolve
-                  : (RCTPromiseResolveBlock)resolve reject
-                  : (RCTPromiseRejectBlock)reject {
-                    [self rngmaPerformCustomNativeClick:adId
-                                              assetName:assetName
+          if (!wantsNative && !wantsBanner) {
+            NSMutableDictionary *payload = [NSMutableDictionary dictionary];
+            payload[@"format"] = @"none";
+            NSMutableDictionary *err = [NSMutableDictionary dictionary];
+            err[@"code"] = @"invalid-request";
+            err[@"message"] =
+                @"Multi-format load requires formats to include 'native' and/or 'banner'.";
+            err[@"reason"] = @"invalid-request";
+            err[@"phase"] = @"load";
+            payload[@"error"] = err;
+            resolve(payload);
+            return;
+          }
+
+          if (wantsBanner) {
+            NSArray *bannerSizes = requestOptions[@"bannerSizes"];
+            BOOL hasSize = NO;
+            if ([bannerSizes isKindOfClass:[NSArray class]]) {
+              for (id sizeValue in bannerSizes) {
+                if ([sizeValue isKindOfClass:[NSString class]] &&
+                    [(NSString *)sizeValue length] > 0) {
+                  hasSize = YES;
+                  break;
+                }
+              }
+            }
+            if (!hasSize) {
+              NSMutableDictionary *payload = [NSMutableDictionary dictionary];
+              payload[@"format"] = @"none";
+              NSMutableDictionary *err = [NSMutableDictionary dictionary];
+              err[@"code"] = @"invalid-request";
+              err[@"message"] = @"Multi-format banner load requires a non-empty bannerSizes array.";
+              err[@"reason"] = @"invalid-request";
+              err[@"phase"] = @"load";
+              payload[@"error"] = err;
+              resolve(payload);
+              return;
+            }
+          }
+
+          RNGMAMultiFormatAdHolder *adHolder =
+              [[RNGMAMultiFormatAdHolder alloc] initWithNativeModule:self
+                                                            adUnitId:adUnitId
+                                                      requestOptions:requestOptions];
+
+          [adHolder loadWithCompletionHandler:^(GADNativeAd *nativeAd, GAMBannerView *bannerView,
+                                                GADCustomNativeAd *customNativeAd, NSError *error) {
+            // NSMutableDictionary avoids @{…} commas inside RCT_EXPORT_METHOD.
+            NSMutableDictionary *payload = [NSMutableDictionary dictionary];
+            payload[@"handleId"] = handleId;
+
+            if (error != nil) {
+              payload[@"format"] = @"none";
+              NSMutableDictionary *err =
+                  [RNGoogleMobileAdsCommon adErrorPayloadFromAdError:error phase:@"load"];
+              NSDictionary *responseInfo = [RNGoogleMobileAdsResponseInfo
+                  dictionaryFromResponseInfo:[RNGoogleMobileAdsResponseInfo
+                                                 responseInfoFromLoadError:error]
+                                     compact:NO];
+              if (responseInfo != nil) {
+                err[@"responseInfo"] = responseInfo;
+                payload[@"responseInfo"] = responseInfo;
+              }
+              payload[@"error"] = err;
+              [adHolder dispose];
+              resolve(payload);
+              return;
+            }
+
+            if (nativeAd != nil) {
+              // Prefer SDK response id; fall back to handleId (matches Android).
+              NSString *responseId = nativeAd.responseInfo.responseIdentifier ?: handleId;
+
+              [_adHolders setValue:adHolder forKey:responseId];
+              [_handleIdToResponseId setValue:responseId forKey:handleId];
+              [RNGoogleMobileAdsNativeAdRegistry setNativeAd:nativeAd forResponseId:responseId];
+
+              NSMutableDictionary *nativePayload = RNGMANativeAdPayload(nativeAd);
+              nativePayload[@"responseId"] = responseId;
+              [payload addEntriesFromDictionary:nativePayload];
+              payload[@"format"] = @"native";
+              payload[@"handleId"] = handleId;
+              resolve(payload);
+              return;
+            }
+
+            if (customNativeAd != nil) {
+              [self rngmaRegisterMultiFormatCustomNativeAd:customNativeAd
+                                                  handleId:handleId
+                                            requestOptions:requestOptions
+                                                   payload:payload];
+              [adHolder dispose];
+              resolve(payload);
+              return;
+            }
+
+            if (bannerView != nil) {
+              [self setBannerView:bannerView forHandleId:handleId];
+              [adHolder relinquishBannerView];
+              [adHolder dispose];
+
+              CGSize size = CGSizeFromGADAdSize(bannerView.adSize);
+              payload[@"format"] = @"banner";
+              payload[@"width"] = @(size.width);
+              payload[@"height"] = @(size.height);
+              NSDictionary *responseInfo =
+                  [RNGoogleMobileAdsResponseInfo dictionaryFromResponseInfo:bannerView.responseInfo
+                                                                    compact:NO];
+              payload[@"responseInfo"] = responseInfo ?: [NSNull null];
+              resolve(payload);
+              return;
+            }
+
+            payload[@"format"] = @"none";
+            [adHolder dispose];
+            resolve(payload);
+          }];
+        })
+
+RCT_EXPORT_METHOD(destroyHandle : (NSString *)handleId {
+  if (handleId.length == 0) {
+    return;
+  }
+
+  if (RNGMASharedBannerHolders()[handleId] != nil) {
+    [self removeBannerViewForHandleId:handleId];
+    return;
+  }
+
+  NSString *responseId = _handleIdToResponseId[handleId];
+  if (responseId != nil) {
+    [_handleIdToResponseId removeObjectForKey:handleId];
+    id holder = [_adHolders objectForKey:responseId];
+    if ([holder respondsToSelector:@selector(dispose)]) {
+      [holder dispose];
+    }
+    [_adHolders removeObjectForKey:responseId];
+    [RNGoogleMobileAdsNativeAdRegistry removeNativeAdForResponseId:responseId];
+  }
+});
+
+RCT_EXPORT_METHOD(loadCustomNative : (NSString *)adUnitId requestOptions : (NSDictionary *)
+                      requestOptions resolve : (RCTPromiseResolveBlock)
+                          resolve reject : (RCTPromiseRejectBlock)reject {
+                            [self rngmaLoadCustomNative:adUnitId
+                                         requestOptions:requestOptions
                                                 resolve:resolve
                                                  reject:reject];
-                  })
+                          })
 
-RCT_EXPORT_METHOD(recordCustomNativeImpression
-                  : (NSString *)adId {
-                    id holder = _adHolders[adId];
-                    if ([holder isKindOfClass:[RNGMACustomNativeAdHolder class]]) {
-                      [(RNGMACustomNativeAdHolder *)holder recordImpression];
-                    }
-                  })
+RCT_EXPORT_METHOD(performCustomNativeClick : (NSString *)adId assetName : (NSString *)
+                      assetName resolve : (RCTPromiseResolveBlock)
+                          resolve reject : (RCTPromiseRejectBlock)reject {
+                            [self rngmaPerformCustomNativeClick:adId
+                                                      assetName:assetName
+                                                        resolve:resolve
+                                                         reject:reject];
+                          })
+
+RCT_EXPORT_METHOD(recordCustomNativeImpression : (NSString *)adId {
+  id holder = _adHolders[adId];
+  if ([holder isKindOfClass:[RNGMACustomNativeAdHolder class]]) {
+    [(RNGMACustomNativeAdHolder *)holder recordImpression];
+  }
+})
 
 - (void)rngmaLoadCustomNative:(NSString *)adUnitId
                requestOptions:(NSDictionary *)requestOptions
