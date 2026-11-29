@@ -1,8 +1,12 @@
+import { isString } from '../common';
 import { AdEventType } from '../AdEventType';
 import { GAMAdEventType } from '../GAMAdEventType';
 import { AdEventListener } from '../types/AdEventListener';
 import { AdEventsListener } from '../types/AdEventsListener';
 import { RequestOptions } from '../types/RequestOptions';
+import { validateAdRequestOptions } from '../validateAdRequestOptions';
+import { allocateFullscreenRequestId } from '../internal/fullscreenRequestIds';
+import NativeInterstitialModule from '../specs/modules/NativeInterstitialModule';
 import { InterstitialAd } from './InterstitialAd';
 
 export class GAMInterstitialAd extends InterstitialAd {
@@ -28,8 +32,36 @@ export class GAMInterstitialAd extends InterstitialAd {
    * @param adUnitId The Ad Unit ID for the Interstitial. You can find this on your Google Mobile Ads dashboard.
    * @param requestOptions Optional RequestOptions used to load the ad.
    */
-  static createForAdRequest(adUnitId: string, requestOptions?: RequestOptions) {
-    return super.createForAdRequest(adUnitId, requestOptions) as GAMInterstitialAd;
+  static createForAdRequest(adUnitId: string, requestOptions?: RequestOptions): GAMInterstitialAd {
+    if (!isString(adUnitId)) {
+      throw new Error(
+        "GAMInterstitialAd.createForAdRequest(*) 'adUnitId' expected an string value.",
+      );
+    }
+
+    let options = {};
+    try {
+      options = validateAdRequestOptions(requestOptions);
+    } catch (e) {
+      if (e instanceof Error) {
+        throw new Error(`GAMInterstitialAd.createForAdRequest(_, *) ${e.message}.`);
+      }
+    }
+
+    const requestId = allocateFullscreenRequestId();
+    return new GAMInterstitialAd(
+      'interstitial',
+      requestId,
+      adUnitId,
+      (id, unitId, opts) => {
+        NativeInterstitialModule.interstitialLoad(id, unitId, opts);
+      },
+      (id, unitId, opts) => NativeInterstitialModule.interstitialShow(id, unitId, opts),
+      id => {
+        NativeInterstitialModule.interstitialDestroy(id);
+      },
+      options,
+    );
   }
 
   addAdEventsListener<T extends AdEventType | GAMAdEventType>(listener: AdEventsListener<T>) {

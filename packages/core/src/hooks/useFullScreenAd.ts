@@ -105,13 +105,7 @@ export type FullScreenAdHookOptions = {
  * `'error'` even when the reason looks like inventory.
  */
 export type UseFullScreenAdStatus =
-  | 'idle'
-  | 'loading'
-  | 'loaded'
-  | 'showing'
-  | 'closed'
-  | 'no-fill'
-  | 'error';
+  'idle' | 'loading' | 'loaded' | 'showing' | 'closed' | 'no-fill' | 'error';
 
 /**
  * Result of the options call form.
@@ -272,13 +266,31 @@ const initialCoreState: FullScreenAdCoreState = {
  * `{ clicked: true }` and friends — publishing as they always have, and the
  * shared `initialCoreState` is only ever read here, never written.
  */
+type FullScreenAdEventListener = Parameters<RewardedAd['addAdEventsListener']>[0];
+
+function subscribeFullScreenAdEvents(
+  ad: FullScreenAd,
+  listener: FullScreenAdEventListener,
+): () => void {
+  if (ad instanceof RewardedAd) {
+    return ad.addAdEventsListener(listener);
+  }
+  if (ad instanceof RewardedInterstitialAd) {
+    return ad.addAdEventsListener(listener);
+  }
+  if (ad instanceof AppOpenAd) {
+    return ad.addAdEventsListener(listener);
+  }
+  return ad.addAdEventsListener(listener);
+}
+
 function mergeCoreState(
   prevState: FullScreenAdCoreState,
   update: Partial<FullScreenAdCoreState>,
 ): FullScreenAdCoreState {
   for (const key of Object.keys(update) as (keyof FullScreenAdCoreState)[]) {
     if (!Object.is(prevState[key], update[key])) {
-      return { ...prevState, ...update } as FullScreenAdCoreState;
+      return { ...prevState, ...update };
     }
   }
   return prevState;
@@ -393,7 +405,7 @@ function useFullScreenAdCore(
     if (!ad) {
       return;
     }
-    const unsubscribe = (ad as RewardedAd).addAdEventsListener(({ type, payload }) => {
+    const unsubscribe = subscribeFullScreenAdEvents(ad, ({ type, payload }) => {
       if (!mountedRef.current || adRef.current !== ad) {
         return;
       }

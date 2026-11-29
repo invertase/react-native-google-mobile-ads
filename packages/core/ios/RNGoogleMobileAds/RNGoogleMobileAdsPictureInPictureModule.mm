@@ -156,10 +156,8 @@ RCT_EXPORT_MODULE();
   return GADPictureInPictureAdPresentationScopeScreen;
 }
 
-RCT_EXPORT_METHOD(pictureInPictureLoad
-                  : (double)requestId adUnitId
-                  : (NSString *)adUnitId requestOptions
-                  : (NSDictionary *)requestOptions) {
+RCT_EXPORT_METHOD(pictureInPictureLoad : (double)requestId adUnitId : (NSString *)
+                      adUnitId requestOptions : (NSDictionary *)requestOptions) {
   int requestIdInt = (int)requestId;
   NSNumber *generation = [self beginLoadGenerationForRequestId:requestIdInt];
   GAMRequest *request = [RNGoogleMobileAdsCommon buildAdRequest:requestOptions];
@@ -233,12 +231,9 @@ RCT_EXPORT_METHOD(pictureInPictureLoad
       }];
 }
 
-RCT_EXPORT_METHOD(pictureInPictureShow
-                  : (double)requestId adUnitId
-                  : (NSString *)adUnitId showOptions
-                  : (NSDictionary *)showOptions resolve
-                  : (RCTPromiseResolveBlock)resolve reject
-                  : (RCTPromiseRejectBlock)reject) {
+RCT_EXPORT_METHOD(pictureInPictureShow : (double)requestId adUnitId : (
+    NSString *)adUnitId showOptions : (NSDictionary *)showOptions resolve : (RCTPromiseResolveBlock)
+                      resolve reject : (RCTPromiseRejectBlock)reject) {
   int requestIdInt = (int)requestId;
   GADPictureInPictureAd *ad = _adMap[@(requestIdInt)];
   if (!ad) {

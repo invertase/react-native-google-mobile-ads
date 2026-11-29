@@ -64,16 +64,13 @@ RCT_EXPORT_METHOD(initialize : (RCTPromiseResolveBlock)resolve : (RCTPromiseReje
   [self initialize:resolve reject:reject];
 }
 
-RCT_EXPORT_METHOD(setRequestConfiguration
-                  : (NSDictionary *)requestConfiguration
-                  : (RCTPromiseResolveBlock)resolve
-                  : (RCTPromiseRejectBlock)reject) {
+RCT_EXPORT_METHOD(setRequestConfiguration : (NSDictionary *)requestConfiguration : (
+    RCTPromiseResolveBlock)resolve : (RCTPromiseRejectBlock)reject) {
   [self setRequestConfiguration:requestConfiguration resolve:resolve reject:reject];
 }
 
-RCT_EXPORT_METHOD(openAdInspector
-                  : (RCTPromiseResolveBlock)resolve
-                  : (RCTPromiseRejectBlock)reject) {
+RCT_EXPORT_METHOD(openAdInspector : (RCTPromiseResolveBlock)resolve : (RCTPromiseRejectBlock)
+                      reject) {
   [self openAdInspector:resolve reject:reject];
 }
 
@@ -106,10 +103,8 @@ RCT_EXPORT_METHOD(setAudioSessionIsApplicationManaged : (BOOL)managed) {
 #endif
 }
 
-RCT_EXPORT_METHOD(registerWebView
-                  : (double)viewTag
-                  : (RCTPromiseResolveBlock)resolve
-                  : (RCTPromiseRejectBlock)reject) {
+RCT_EXPORT_METHOD(registerWebView : (double)viewTag : (RCTPromiseResolveBlock)
+                      resolve : (RCTPromiseRejectBlock)reject) {
   [self registerWebView:viewTag resolve:resolve reject:reject];
 }
 

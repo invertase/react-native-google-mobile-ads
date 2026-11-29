@@ -60,19 +60,14 @@ RCT_EXPORT_MODULE();
   return YES;
 }
 
-RCT_EXPORT_METHOD(rewardedInterstitialLoad
-                  : (double)requestId adUnitId
-                  : (NSString *)adUnitId requestOptions
-                  : (NSDictionary *)requestOptions) {
+RCT_EXPORT_METHOD(rewardedInterstitialLoad : (double)requestId adUnitId : (NSString *)
+                      adUnitId requestOptions : (NSDictionary *)requestOptions) {
   [_ad loadWithRequestId:requestId adUnitId:adUnitId adRequestOptions:requestOptions];
 }
 
-RCT_EXPORT_METHOD(rewardedInterstitialShow
-                  : (double)requestId adUnitId
-                  : (NSString *)adUnitId showOptions
-                  : (NSDictionary *)showOptions resolve
-                  : (RCTPromiseResolveBlock)resolve reject
-                  : (RCTPromiseRejectBlock)reject) {
+RCT_EXPORT_METHOD(rewardedInterstitialShow : (double)requestId adUnitId : (
+    NSString *)adUnitId showOptions : (NSDictionary *)showOptions resolve : (RCTPromiseResolveBlock)
+                      resolve reject : (RCTPromiseRejectBlock)reject) {
   [_ad showWithRequestId:requestId
                 adUnitId:adUnitId
              showOptions:showOptions

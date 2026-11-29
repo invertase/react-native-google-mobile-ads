@@ -169,10 +169,8 @@ RCT_EXPORT_MODULE();
   return options;
 }
 
-RCT_EXPORT_METHOD(swipeableInterstitialLoad
-                  : (double)requestId adUnitId
-                  : (NSString *)adUnitId requestOptions
-                  : (NSDictionary *)requestOptions) {
+RCT_EXPORT_METHOD(swipeableInterstitialLoad : (double)requestId adUnitId : (NSString *)
+                      adUnitId requestOptions : (NSDictionary *)requestOptions) {
   int requestIdInt = (int)requestId;
   NSNumber *generation = [self beginLoadGenerationForRequestId:requestIdInt];
   GAMRequest *request = [RNGoogleMobileAdsCommon buildAdRequest:requestOptions];

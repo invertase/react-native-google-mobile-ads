@@ -19,7 +19,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { AdEventType } from '../AdEventType';
 import { getRegisteredAdPool } from '../internal/adPoolRegistry';
-import type { AdError } from '../types/AdError';
+import type { AdError, AdErrorPayload } from '../types/AdError';
+import { NativeError } from '../internal/NativeError';
 import { AdFormat } from '../types/AdFormat';
 import type { AdShowOptions } from '../types/AdShowOptions';
 import type { PollResult, PooledAd } from '../types/AdPool';
@@ -78,6 +79,19 @@ const initialState: HookState = {
 
 function emptyPollResult(): PollResult {
   return { status: 'empty' };
+}
+
+function pollErrorToAdError(payload: AdErrorPayload): AdError {
+  if (payload instanceof NativeError) {
+    return payload;
+  }
+  return Object.assign(
+    NativeError.fromEvent(
+      { code: payload.reason, message: payload.message },
+      'googleMobileAds/pool',
+    ),
+    payload,
+  );
 }
 
 function isDisplayPooledAd(ad: PooledAd): boolean {
@@ -454,14 +468,14 @@ export function usePooledAd(poolId: string): UsePooledAdResult {
             ...prev,
             status: 'no-fill',
             ad: null,
-            error: result.error as AdError,
+            error: pollErrorToAdError(result.error),
           }));
         } else {
           setState(prev => ({
             ...prev,
             status: 'error',
             ad: null,
-            error: result.error as AdError,
+            error: pollErrorToAdError(result.error),
           }));
         }
         void refreshAvailability(id);
