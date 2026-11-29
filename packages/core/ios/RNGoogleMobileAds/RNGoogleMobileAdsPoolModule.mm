@@ -161,10 +161,15 @@ RCT_EXPORT_MODULE();
   return configuration;
 }
 
-RCT_EXPORT_METHOD(poolStart : (NSString *)preloadId format : (NSString *)format generation : (
-    double)generation adUnitId : (NSString *)adUnitId bufferSize : (double)
-                      bufferSize requestOptions : (NSDictionary *)requestOptions resolve : (
-                          RCTPromiseResolveBlock)resolve reject : (RCTPromiseRejectBlock)reject) {
+RCT_EXPORT_METHOD(poolStart
+                  : (NSString *)preloadId format
+                  : (NSString *)format generation
+                  : (double)generation adUnitId
+                  : (NSString *)adUnitId bufferSize
+                  : (double)bufferSize requestOptions
+                  : (NSDictionary *)requestOptions resolve
+                  : (RCTPromiseResolveBlock)resolve reject
+                  : (RCTPromiseRejectBlock)reject) {
   BOOL supported =
       [format isEqualToString:@"appOpen"] || [format isEqualToString:@"interstitial"] ||
       [format isEqualToString:@"rewarded"] || [format isEqualToString:@"rewardedInterstitial"];
@@ -245,9 +250,12 @@ RCT_EXPORT_METHOD(poolStart : (NSString *)preloadId format : (NSString *)format 
   }
 }
 
-RCT_EXPORT_METHOD(poolGetAvailability : (NSString *)preloadId format : (NSString *)
-                      format generation : (double)generation resolve : (RCTPromiseResolveBlock)
-                          resolve reject : (RCTPromiseRejectBlock)reject) {
+RCT_EXPORT_METHOD(poolGetAvailability
+                  : (NSString *)preloadId format
+                  : (NSString *)format generation
+                  : (double)generation resolve
+                  : (RCTPromiseResolveBlock)resolve reject
+                  : (RCTPromiseRejectBlock)reject) {
   NSString *key = [self delegateKeyForFormat:format preloadId:preloadId];
   if (![self isGeneration:@((NSInteger)generation) currentForKey:key]) {
     resolve(@{@"available" : @NO, @"observedCount" : @0});
@@ -271,9 +279,12 @@ RCT_EXPORT_METHOD(poolGetAvailability : (NSString *)preloadId format : (NSString
   });
 }
 
-RCT_EXPORT_METHOD(poolPeekResponseInfo : (NSString *)preloadId format : (NSString *)
-                      format generation : (double)generation resolve : (RCTPromiseResolveBlock)
-                          resolve reject : (RCTPromiseRejectBlock)reject) {
+RCT_EXPORT_METHOD(poolPeekResponseInfo
+                  : (NSString *)preloadId format
+                  : (NSString *)format generation
+                  : (double)generation resolve
+                  : (RCTPromiseResolveBlock)resolve reject
+                  : (RCTPromiseRejectBlock)reject) {
   NSString *key = [self delegateKeyForFormat:format preloadId:preloadId];
   if (![self isGeneration:@((NSInteger)generation) currentForKey:key]) {
     resolve([NSNull null]);
@@ -302,13 +313,13 @@ RCT_EXPORT_METHOD(poolPeekResponseInfo : (NSString *)preloadId format : (NSStrin
   // Each format module owns a helper instance; reach it through the bridge.
   id module = nil;
   if ([format isEqualToString:@"appOpen"]) {
-    module = [self.bridge moduleForClass:[RNGoogleMobileAdsAppOpenModule class]];
+    module = [self.bridge moduleForClass: [RNGoogleMobileAdsAppOpenModule class]];
   } else if ([format isEqualToString:@"interstitial"]) {
-    module = [self.bridge moduleForClass:[RNGoogleMobileAdsInterstitialModule class]];
+    module = [self.bridge moduleForClass: [RNGoogleMobileAdsInterstitialModule class]];
   } else if ([format isEqualToString:@"rewarded"]) {
-    module = [self.bridge moduleForClass:[RNGoogleMobileAdsRewardedModule class]];
+    module = [self.bridge moduleForClass: [RNGoogleMobileAdsRewardedModule class]];
   } else if ([format isEqualToString:@"rewardedInterstitial"]) {
-    module = [self.bridge moduleForClass:[RNGoogleMobileAdsRewardedInterstitialModule class]];
+    module = [self.bridge moduleForClass: [RNGoogleMobileAdsRewardedInterstitialModule class]];
   }
   if ([module respondsToSelector:@selector(fullscreenAdHelper)]) {
     return [module fullscreenAdHelper];
@@ -316,10 +327,14 @@ RCT_EXPORT_METHOD(poolPeekResponseInfo : (NSString *)preloadId format : (NSStrin
   return nil;
 }
 
-RCT_EXPORT_METHOD(poolPoll : (NSString *)preloadId format : (NSString *)format generation : (double)
-                      generation requestId : (double)requestId adUnitId : (NSString *)
-                          adUnitId resolve : (RCTPromiseResolveBlock)
-                              resolve reject : (RCTPromiseRejectBlock)reject) {
+RCT_EXPORT_METHOD(poolPoll
+                  : (NSString *)preloadId format
+                  : (NSString *)format generation
+                  : (double)generation requestId
+                  : (double)requestId adUnitId
+                  : (NSString *)adUnitId resolve
+                  : (RCTPromiseResolveBlock)resolve reject
+                  : (RCTPromiseRejectBlock)reject) {
   NSString *key = [self delegateKeyForFormat:format preloadId:preloadId];
   if (![self isGeneration:@((NSInteger)generation) currentForKey:key]) {
     resolve(@{@"filled" : @NO});
@@ -379,8 +394,10 @@ RCT_EXPORT_METHOD(poolPoll : (NSString *)preloadId format : (NSString *)format g
   resolve(result);
 }
 
-RCT_EXPORT_METHOD(poolDestroy : (NSString *)preloadId format : (NSString *)
-                      format generation : (double)generation) {
+RCT_EXPORT_METHOD(poolDestroy
+                  : (NSString *)preloadId format
+                  : (NSString *)format generation
+                  : (double)generation) {
   NSString *key = [self delegateKeyForFormat:format preloadId:preloadId];
   if (![self isGeneration:@((NSInteger)generation) currentForKey:key]) {
     return;
