@@ -295,7 +295,7 @@ Device driver: Appium 4 + WebdriverIO 10 in `tooling/appium/` ([§ Appium](#appi
 
 **No source edits during a run.** Before editing product/harness sources: are e2e tests running in your slots? If yes, wait until they complete (or stop them); if no, proceed with edits, then start a fresh run. Metro hot refresh otherwise corrupts in-flight sessions — procedure in [change authoring](change-authoring-workflow.md#no-edits-during-live-e2e).
 
-There is no separate macOS-app e2e target. iOS e2e is `yarn tests:ios:pod:install` / `yarn tests:ios:run` (install) then `yarn tests:appium:ios` (local Mac or CI `macos-15`; the required WDA prebuild comes first: [§ prebuilt WDA](#ios-wda-prebuilt-validation)).
+There is no separate macOS-app e2e target. iOS e2e is `yarn tests:ios:pod:install` / `yarn tests:ios:run` (install) then `yarn tests:appium:ios` (local Mac or CI `xcode-27` + `latest-stable` Xcode; the required WDA prebuild comes first: [§ prebuilt WDA](#ios-wda-prebuilt-validation)).
 
 GitHub Actions fails when the app install or Appium suite fails; artifact uploads remain unconditional. Local gates still require counts plus the printed invocation log root (or an additional unique tee), or triaged `simulator_log` / `adb_logs`.
 

@@ -18,6 +18,8 @@ on:
       - 'website/**'
       - '.spellcheck.dict.txt'
       - '**/*.md'
+  # Required so merge-queue status checks actually run.
+  merge_group:
 
 jobs:
   route-linux:
