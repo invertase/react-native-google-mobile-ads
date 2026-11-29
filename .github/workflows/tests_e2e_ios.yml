@@ -18,6 +18,8 @@ on:
       - 'website/**'
       - '.spellcheck.dict.txt'
       - '**/*.md'
+  # Required so merge-queue status checks actually run.
+  merge_group:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -29,7 +31,7 @@ jobs:
     secrets: inherit
     with:
       class: macos
-      default-runs-on: macos-15
+      default-runs-on: xcode-27
   ios:
     name: iOS
     runs-on: ${{ fromJSON(needs.route-macos.outputs.runs-on) }}
@@ -88,11 +90,28 @@ jobs:
           max-size: 2G
           save: false
 
+      # setup-ruby macOS Rubies link Homebrew openssl@4 (>=4.1). GitHub
+      # xcode-27 already has it; Mellifera macos-self-hosted may not.
+      # https://github.com/ruby/setup-ruby/issues/981
+      - name: Ensure Homebrew openssl@4
+        # https://github.com/nick-fields/retry/releases
+        uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
+        with:
+          timeout_minutes: 10
+          retry_wait_seconds: 60
+          max_attempts: 3
+          command: |
+            set -euo pipefail
+            brew install openssl@4
+            brew upgrade openssl@4
+            echo "openssl@4 prefix=$(brew --prefix openssl@4)"
+
       - name: Setup Ruby
         uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
           # Pin patch: ruby-builder 3.4.13 darwin-arm64 ships without OpenSSL
           # (gem install bundler → "OpenSSL is not available"). 3.4.12 was last green.
+          # openssl@4 above is still required on Mellifera overflow runners.
           ruby-version: '3.4.12'
 
       - name: Bundle Install
