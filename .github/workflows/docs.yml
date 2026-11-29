@@ -4,6 +4,8 @@ on:
   pull_request:
     branches:
       - '**'
+  # Required so merge-queue status checks actually run.
+  merge_group:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
