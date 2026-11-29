@@ -33,8 +33,10 @@ RCT_EXPORT_MODULE();
   return YES;
 }
 
-RCT_EXPORT_METHOD(iconAdLoad : (double)requestId adUnitId : (NSString *)
-                      adUnitId requestOptions : (NSDictionary *)requestOptions) {
+RCT_EXPORT_METHOD(iconAdLoad
+                  : (double)requestId adUnitId
+                  : (NSString *)adUnitId requestOptions
+                  : (NSDictionary *)requestOptions) {
   int requestIdInt = (int)requestId;
   NSMutableDictionary *error = [NSMutableDictionary dictionaryWithDictionary:@{
     @"code" : @"icon-ad-unavailable",
