@@ -196,8 +196,8 @@ function checkConfigurationContracts() {
     '@react-native-community/cli-platform-android',
     '@react-native-community/cli-platform-ios',
   ]) {
-    assert.equal(example.devDependencies[cliPackage], '20.2.0');
-    assert.equal(toolchain.packages[cliPackage].version, '20.2.0');
+    assert.equal(example.devDependencies[cliPackage], '21.0.0');
+    assert.equal(toolchain.packages[cliPackage].version, '21.0.0');
   }
   assert.equal(core.peerDependencies['react-native'], '>=0.86.0');
   for (const adapter of [

@@ -91,7 +91,7 @@ The React Native line of `RNGoogleMobileAdsExample/` owns core library Codegen.
 The example pins `react-native` and `@react-native/codegen` to the committed
 React Native line, and pins the `@react-native-community/cli` family used by
 generation and example launch — `cli`, `cli-platform-android`, and
-`cli-platform-ios` — to exact **20.2.0**. The shared runner resolves that
+`cli-platform-ios` — to exact **21.0.0**. The shared runner resolves that
 workspace toolchain, verifies every pin at runtime (declared and resolved),
 then uses React Native's generator. Root and package manifests must not
 provide a competing React Native toolchain or use floating toolchain ranges.
@@ -104,9 +104,9 @@ example and root React Native tooling pins, wipe and regenerate both committed
 core trees, run `codegen:self-check` and `codegen:verify`, and rebuild/test both
 native platforms.
 
-A **CLI-only patch** of that 20.2 family is not a React Native line change:
+A **CLI-only bump** of that 21.0 family is not a React Native line change:
 update the example pins, lockfile, and exact self-check/verify assertions to
-the new patch, then run `codegen:self-check` and `codegen:verify`. Regenerate
+the new version, then run `codegen:self-check` and `codegen:verify`. Regenerate
 committed core output only when that verification finds drift. Do not wipe
 and rewrite the trees as a ritual when verify is already clean.
 
