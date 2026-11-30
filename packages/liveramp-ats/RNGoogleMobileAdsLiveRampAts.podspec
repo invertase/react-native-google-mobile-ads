@@ -17,7 +17,9 @@ Pod::Spec.new do |s|
   }
   s.platforms    = { :ios => "12.0" }
   s.source_files = "ios/**/*.{h,m,mm,swift}"
-  s.resources    = "ios/PrivacyInfo.xcprivacy"
+  # A named bundle keeps this manifest from colliding with the app's own
+  # PrivacyInfo.xcprivacy when pods are built as static libraries.
+  s.resource_bundles = { "RNGoogleMobileAdsLiveRampAtsPrivacyInfo" => ["ios/PrivacyInfo.xcprivacy"] }
 
   if respond_to?(:install_modules_dependencies, true)
     install_modules_dependencies(s)
