@@ -356,6 +356,14 @@ function isLaunchServicesRegistered(udid, bundleIdentifier) {
   return container.length > 0 && !container.startsWith('error:');
 }
 
+/** In-process sync sleep — avoids spawnSync(node -e setTimeout) ETIMEDOUT walls. */
+function sleepSync(ms) {
+  if (ms <= 0) {
+    return;
+  }
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
 /** Bounded poll so the gate does not race LaunchServices after install. */
 function waitForLaunchServicesSettle(udid, bundleIdentifier) {
   withPhase('launch-services-settle', () => {
@@ -369,10 +377,7 @@ function waitForLaunchServicesSettle(udid, bundleIdentifier) {
         break;
       }
       const sleepMs = Math.min(LAUNCH_SERVICES_SETTLE_POLL_MS, remaining);
-      runTimed(process.execPath, ['-e', `setTimeout(() => {}, ${sleepMs})`], {
-        timeoutMs: sleepMs + 5_000,
-        stdio: 'ignore',
-      });
+      sleepSync(sleepMs);
     }
     throw new Error(
       `LaunchServices did not register ${bundleIdentifier} within ${LAUNCH_SERVICES_SETTLE_TIMEOUT_MS}ms`,

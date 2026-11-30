@@ -201,9 +201,9 @@ jobs:
       - name: ccache stats (before)
         run: ccache -s || true
 
-      # Cold xcodebuild ~14m; launch-contract gate time-boxes simctl launch/terminate.
+      # Cold xcodebuild can exceed ~14m; launch-contract gate time-boxes simctl launch/terminate.
       - name: Install example on simulator
-        timeout-minutes: 22
+        timeout-minutes: 30
         run: |
           set -euo pipefail
           echo "[ios-run] workflow step start image=${ImageVersion:-unknown}"

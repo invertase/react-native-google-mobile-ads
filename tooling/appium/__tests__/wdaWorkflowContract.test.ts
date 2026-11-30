@@ -106,6 +106,11 @@ test('iOS run-ios-app time-boxes install/launch and emits durable phase markers'
     /shutdownSimulatorForLaunchGate[\s\S]*withPhase\('launch-gate-erase'/,
   );
   assert.match(source, /launch-services-settle/);
+  assert.match(source, /Atomics\.wait/);
+  assert.doesNotMatch(
+    source,
+    /runTimed\(process\.execPath,\s*\['-e',\s*`setTimeout/,
+  );
   assert.match(source, /RNGMA_INFRA_ABORT: sim-launch-wedged/);
   assert.match(source, /\[ios-run\] simctl:ETIMEDOUT op=\$\{op\} udid=\$\{udid\} durationMs=/);
   assert.match(source, /action: 'terminate-relaunch'/);
@@ -140,7 +145,7 @@ test('iOS run-ios-app time-boxes install/launch and emits durable phase markers'
     installHeading,
     nextHeading >= 0 ? nextHeading : undefined,
   );
-  assert.match(installStep, /timeout-minutes:\s*22/);
+  assert.match(installStep, /timeout-minutes:\s*30/);
   assert.match(installStep, /set -euo pipefail/);
   assert.doesNotMatch(installStep, /nick-fields\/retry/);
   assert.match(installStep, /\[ios-run\] workflow step start/);
