@@ -8178,12 +8178,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/react-test-renderer@npm:19.1.0":
-  version: 19.1.0
-  resolution: "@types/react-test-renderer@npm:19.1.0"
+"@types/react-test-renderer@npm:19.3.1":
+  version: 19.3.1
+  resolution: "@types/react-test-renderer@npm:19.3.1"
   dependencies:
     "@types/react": "npm:*"
-  checksum: 10/2ef3aec0f2fd638902cda606d70c8531d66f8e8944334427986b99dcac9755ee60b700c5c3a19ac354680f9c45669e98077b84f79cac60e950bdb7d38aebffde
+  checksum: 10/dc289568d6eaada651778135b8e1cff55e586c7efc581d48635067fdabae86e59ec6ffdc6908abc679645a6e490c8dfdb7f8ec2d691c0350684d6ab90db3f0bf
   languageName: node
   linkType: hard
 
@@ -9320,7 +9320,7 @@ __metadata:
     "@rnx-kit/metro-config": "npm:^2.2.4"
     "@types/jest": "npm:^29.5.13"
     "@types/react": "npm:^19.1.1"
-    "@types/react-test-renderer": "npm:19.1.0"
+    "@types/react-test-renderer": "npm:19.3.1"
     eslint: "npm:^8.19.0"
     jest: "npm:^29.6.3"
     prettier: "npm:3.10.1"
