@@ -28,6 +28,7 @@ open class ReactNativeGoogleMobileAdsMediaView(
   private val context: ReactContext,
 ) : MediaView(context) {
   private var responseId: String? = null
+  private var resizeMode: String? = null
 
   fun setResponseId(responseId: String?) {
     this.responseId = responseId
@@ -35,11 +36,13 @@ open class ReactNativeGoogleMobileAdsMediaView(
   }
 
   fun setResizeMode(resizeMode: String?) {
+    this.resizeMode = resizeMode
     when (resizeMode) {
       "cover" -> setImageScaleType(ImageView.ScaleType.CENTER_CROP)
       "contain" -> setImageScaleType(ImageView.ScaleType.CENTER_INSIDE)
       "stretch" -> setImageScaleType(ImageView.ScaleType.FIT_XY)
     }
+    ensureVideoChildrenInside()
   }
 
   /**
@@ -56,6 +59,7 @@ open class ReactNativeGoogleMobileAdsMediaView(
       mediaContent = null
       mediaContent = existing
       requestLayout()
+      postEnsureVideoChildrenInside()
       return
     }
     bindMediaContentFromResponse()
@@ -66,7 +70,33 @@ open class ReactNativeGoogleMobileAdsMediaView(
     nativeModule?.getNativeAd(responseId ?: "")?.let {
       this.mediaContent = it.mediaContent
       requestLayout()
+      postEnsureVideoChildrenInside()
     }
+  }
+
+  private fun contentAspectRatio(): Float = mediaContent?.aspectRatio?.takeIf { it > 0f } ?: 0f
+
+  private fun ensureVideoChildrenInside() {
+    ReactNativeGoogleMobileAdsMediaViewVideoLayout.ensureVideoChildrenInside(
+      this,
+      resizeMode,
+      contentAspectRatio(),
+    )
+  }
+
+  private fun postEnsureVideoChildrenInside() {
+    post { ensureVideoChildrenInside() }
+  }
+
+  override fun onLayout(
+    changed: Boolean,
+    left: Int,
+    top: Int,
+    right: Int,
+    bottom: Int,
+  ) {
+    super.onLayout(changed, left, top, right, bottom)
+    ensureVideoChildrenInside()
   }
 
   override fun onSizeChanged(
