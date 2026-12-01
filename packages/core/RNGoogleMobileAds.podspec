@@ -34,6 +34,9 @@ Pod::Spec.new do |s|
     "HEADER_SEARCH_PATHS" => "$(inherited) \"$(PODS_TARGET_SRCROOT)/ios/generated\""
   }
   s.exclude_files       = "ios/Tests/**/*"
+  # A named bundle keeps this manifest from colliding with the app's own
+  # PrivacyInfo.xcprivacy when pods are built as static libraries.
+  s.resource_bundles    = { "RNGoogleMobileAdsPrivacyInfo" => ["ios/PrivacyInfo.xcprivacy"] }
   s.weak_frameworks     = "AppTrackingTransparency"
 
   s.test_spec 'UnitTests' do |test_spec|
