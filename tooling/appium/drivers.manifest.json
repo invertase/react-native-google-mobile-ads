@@ -1,12 +1,12 @@
 {
   "$schema": "./drivers.manifest.schema.json",
   "appiumHome": ".appium-home",
-  "appium": "4.0.0",
+  "appium": "4.0.1",
   "drivers": [
     {
       "name": "xcuitest",
       "package": "appium-xcuitest-driver",
-      "version": "13.6.1"
+      "version": "13.7.0"
     },
     {
       "name": "uiautomator2",
