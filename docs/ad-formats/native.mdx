@@ -220,15 +220,15 @@ const NativeComponent = () => {
 
 #### Resize mode
 
-The `NativeMediaView` component respects the `resizeMode` property when displaying images. The `resizeMode` defaults to `cover`.
+The `NativeMediaView` component respects the `resizeMode` property when displaying images and video. The `resizeMode` defaults to `cover`.
 
 Supports the following values:
 
-- `cover`: Scale the image uniformly (maintain the image's aspect ratio) so that:
-  - Both dimensions (width and height) of the image will be equal to or larger than the corresponding dimension of the view (minus padding)
-  - At least one dimension of the scaled image will be equal to the corresponding dimension of the view (minus padding)
-- `contain`: Scale the image uniformly (maintain the image's aspect ratio) so that both dimensions (width and height) of the image will be equal to or less than the corresponding dimension of the view (minus padding).
-- `stretch`: Scale width and height independently, This may change the aspect ratio of the source image.
+- `cover`: Scale the media uniformly (maintain the media's aspect ratio) so that:
+  - Both dimensions (width and height) of the media will be equal to or larger than the corresponding dimension of the view (minus padding)
+  - At least one dimension of the scaled media will be equal to the corresponding dimension of the view (minus padding)
+- `contain`: Scale the media uniformly (maintain the media's aspect ratio) so that both dimensions (width and height) of the media will be equal to or less than the corresponding dimension of the view (minus padding).
+- `stretch`: Scale width and height independently, This may change the aspect ratio of the source media.
 
 <Info>
   NativeMediaView's `aspectRatio` style property is set to `nativeAd.mediaContent.aspectRatio` by
