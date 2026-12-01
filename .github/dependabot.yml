@@ -14,6 +14,17 @@ updates:
       semver-patch-days: 7
     labels:
       - 'dependencies'
+    # React Native tooling (bob, @react-native/eslint-config) still requires
+    # Babel 7 and ESLint 9. Hold these majors, including the @eslint/* packages
+    # released alongside ESLint, until React Native moves first.
+    # Mirror: invertase/react-native-coverage .github/dependabot.yml
+    ignore:
+      - dependency-name: '@babel/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'eslint'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@eslint/*'
+        update-types: ['version-update:semver-major']
     groups:
       npm-minor-patch:
         update-types:
