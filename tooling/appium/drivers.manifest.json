@@ -1,7 +1,7 @@
 {
   "$schema": "./drivers.manifest.schema.json",
   "appiumHome": ".appium-home",
-  "appium": "4.0.0",
+  "appium": "4.0.1",
   "drivers": [
     {
       "name": "xcuitest",
