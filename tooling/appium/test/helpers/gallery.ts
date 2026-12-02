@@ -4549,6 +4549,34 @@ export async function proveRepresentativeRequestOutcome(
         const rectangle = await assertRenderedRectangle(
           AppiumTestIds.action.rendered(format.id),
         );
+        if (!isAndroid()) {
+          const validatorDismiss = await $(
+            '-ios predicate string:type == "XCUIElementTypeLink" AND label == "Dismiss"',
+          );
+          if (await validatorDismiss.isDisplayed()) {
+            await validatorDismiss.click();
+          }
+          await waitForTestIdTextContaining(
+            AppiumTestIds.nativeTapStatus,
+            'blankTaps=0 adClicks=0',
+          );
+          const blankArea = await findByTestId(AppiumTestIds.nativeBlankTap);
+          await blankArea.click();
+          await waitForTestIdTextContaining(
+            AppiumTestIds.nativeTapStatus,
+            'blankTaps=1 adClicks=0',
+          );
+          // Observe the counter through the SDK's asynchronous click delivery window.
+          const observeUntil = Date.now() + 1000;
+          await driver.waitUntil(
+            async () => {
+              const status = await findByTestId(AppiumTestIds.nativeTapStatus);
+              const outcome = await elementText(status);
+              return Date.now() >= observeUntil && outcome.includes('blankTaps=1 adClicks=0');
+            },
+            { timeout: 5000, timeoutMsg: 'Native blank-area tap recorded an ad click' },
+          );
+        }
         console.log(
           `[render-proof] ${JSON.stringify({
             format: format.id,

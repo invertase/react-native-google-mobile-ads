@@ -53,4 +53,19 @@
   }
 }
 
++ (BOOL)point:(CGPoint)point isInsideVisibleAsset:(UIView *)asset inView:(UIView *)root {
+  if (!asset || asset == root || ![asset isDescendantOfView:root]) {
+    return NO;
+  }
+
+  for (UIView *view = asset; view != root; view = view.superview) {
+    if (view.hidden || view.alpha <= 0.01 ||
+        ((view == asset || view.clipsToBounds) &&
+         !CGRectContainsPoint(view.bounds, [view convertPoint:point fromView:root]))) {
+      return NO;
+    }
+  }
+  return YES;
+}
+
 @end

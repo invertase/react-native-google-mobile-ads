@@ -76,4 +76,45 @@
   XCTAssertFalse([tracked containsObject:child]);
 }
 
+- (void)testTapBoundsRespectAssetVisibilityAndClipping {
+  UIView *root = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 100, 100)];
+  UIView *container = [[UIView alloc] initWithFrame:CGRectMake(10, 10, 20, 20)];
+  UIView *asset = [[UIView alloc] initWithFrame:CGRectMake(10, 0, 30, 20)];
+  [root addSubview:container];
+  [container addSubview:asset];
+  asset.userInteractionEnabled = NO;
+
+  CGPoint withinAsset = CGPointMake(25, 15);
+  CGPoint beyondClip = CGPointMake(35, 15);
+  XCTAssertTrue([RNGoogleMobileAdsNativeAssetInteraction point:withinAsset
+                                          isInsideVisibleAsset:asset
+                                                        inView:root]);
+  XCTAssertFalse([RNGoogleMobileAdsNativeAssetInteraction point:CGPointMake(15, 15)
+                                           isInsideVisibleAsset:asset
+                                                         inView:root]);
+
+  XCTAssertTrue([RNGoogleMobileAdsNativeAssetInteraction point:beyondClip
+                                          isInsideVisibleAsset:asset
+                                                        inView:root]);
+  container.clipsToBounds = YES;
+  XCTAssertFalse([RNGoogleMobileAdsNativeAssetInteraction point:beyondClip
+                                           isInsideVisibleAsset:asset
+                                                         inView:root]);
+
+  container.hidden = YES;
+  XCTAssertFalse([RNGoogleMobileAdsNativeAssetInteraction point:withinAsset
+                                           isInsideVisibleAsset:asset
+                                                         inView:root]);
+  container.hidden = NO;
+  asset.alpha = 0;
+  XCTAssertFalse([RNGoogleMobileAdsNativeAssetInteraction point:withinAsset
+                                           isInsideVisibleAsset:asset
+                                                         inView:root]);
+  asset.alpha = 1;
+  [asset removeFromSuperview];
+  XCTAssertFalse([RNGoogleMobileAdsNativeAssetInteraction point:withinAsset
+                                           isInsideVisibleAsset:asset
+                                                         inView:root]);
+}
+
 @end
