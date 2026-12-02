@@ -9,6 +9,8 @@ export const AppiumTestIds = {
   root: 'gma.app.root',
   gallery: 'gma.gallery',
   galleryBack: 'gma.gallery.back',
+  nativeBlankTap: 'gma.format.native.blank-tap',
+  nativeTapStatus: 'gma.format.native.tap-status',
   /** Home-screen section filter chips (short lists for Appium reachability). */
   section: {
     all: 'gma.gallery.section.all',

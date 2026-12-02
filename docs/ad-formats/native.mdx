@@ -421,6 +421,8 @@ You can preload several `NativeAd` instances and render them from a `FlatList` (
   Do not wrap the entire `NativeAdView` layout in a single `NativeAsset`, and do not stretch one
   asset view across empty padding — that invents clickable white space and can conflict with AdMob
   policy. Decorative spacers and non-asset chrome should stay outside `NativeAsset`.
+  On iOS, the ad view limits SDK tap recognition to registered assets and SDK controls such as
+  AdChoices. App-owned controls keep their normal touch handling.
 </Warning>
 
 ### Fullscreen pagers and native video

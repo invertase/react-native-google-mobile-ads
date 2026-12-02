@@ -47,6 +47,9 @@ NS_ASSUME_NONNULL_BEGIN
 + (void)restoreInteractionOnTrackedAssetViews:(NSHashTable<UIView *> *)tracked
                                     inSubtree:(UIView *)root;
 
+/** Checks registered asset bounds and clipping without requiring UIKit hit testing. */
++ (BOOL)point:(CGPoint)point isInsideVisibleAsset:(nullable UIView *)asset inView:(UIView *)root;
+
 @end
 
 NS_ASSUME_NONNULL_END
