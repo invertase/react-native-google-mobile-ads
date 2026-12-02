@@ -174,6 +174,14 @@ class ReactNativeGoogleMobileAdsNativeAdView(
         if (sdkOwnedAssetViews.isEmpty()) {
           return@launch
         }
+        // Google validates against the SDK NativeAdView; bind only after it has a real size (#992).
+        if (!ReactNativeGoogleMobileAdsNativeAdViewLayout.canBind(
+            liveView.measuredWidth,
+            liveView.measuredHeight,
+          )
+        ) {
+          return@launch
+        }
         val bound =
           ReactNativeGoogleMobileAdsNativeAdBind.runBindCatching {
             liveView.registerNativeAd(ad, mediaView)
@@ -227,10 +235,44 @@ class ReactNativeGoogleMobileAdsNativeAdView(
     post(measureAndLayout)
   }
 
+  override fun onLayout(
+    changed: Boolean,
+    left: Int,
+    top: Int,
+    right: Int,
+    bottom: Int,
+  ) {
+    super.onLayout(changed, left, top, right, bottom)
+    syncSdkViewToHostSize()
+    ensureClickOverlayOnTop()
+  }
+
+  override fun onSizeChanged(
+    w: Int,
+    h: Int,
+    oldw: Int,
+    oldh: Int,
+  ) {
+    super.onSizeChanged(w, h, oldw, oldh)
+    if (ReactNativeGoogleMobileAdsNativeAdViewLayout.shouldBindAfterSizeChange(oldw, oldh, w, h)) {
+      reloadAd()
+    }
+  }
+
   internal fun ensureClickOverlayOnTop() {
     nativeAdView?.let {
       ReactNativeGoogleMobileAdsNativeAdClickOverlay.ensureSdkOverlayOnTop(it, viewGroup)
     }
+  }
+
+  /** Visible for tests: size the SDK NativeAdView to the (ceiled) host box. */
+  internal fun syncSdkViewToHostSize() {
+    val sdkView = nativeAdView ?: return
+    ReactNativeGoogleMobileAdsNativeAdViewLayout.syncSdkViewToHost(
+      sdkView,
+      width.toFloat(),
+      height.toFloat(),
+    )
   }
 
   override fun onHostResume() {
@@ -273,7 +315,6 @@ class ReactNativeGoogleMobileAdsNativeAdView(
         MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
       )
       layout(left, top, right, bottom)
-      ensureClickOverlayOnTop()
     }
 
   companion object {
