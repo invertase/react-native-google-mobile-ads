@@ -912,6 +912,8 @@ function NativeComponent() {
         <NativeMediaView />
         <NativeAsset assetType={NativeAssetType.CALL_TO_ACTION}>
           <Text
+            testID={AppiumTestIds.nativeCta}
+            accessibilityLabel="Native ad call to action"
             style={{
               color: 'white',
               fontWeight: 'bold',

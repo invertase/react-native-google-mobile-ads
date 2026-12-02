@@ -20,6 +20,7 @@
 #import "RNGoogleMobileAdsNativeAdRegistry.h"
 #import "RNGoogleMobileAdsNativeAdViewLayout.h"
 #import "RNGoogleMobileAdsNativeAssetInteraction.h"
+#import "RNGoogleMobileAdsNativeUnregisteredTap.h"
 
 #import <RNGoogleMobileAdsSpec/ComponentDescriptors.h>
 #import <RNGoogleMobileAdsSpec/EventEmitters.h>
@@ -37,7 +38,7 @@ using namespace facebook::react;
 @implementation RNGoogleMobileAdsNativeView {
   __weak GADNativeAd *_nativeAd;
   GADNativeAdView *_nativeAdView;
-  UITapGestureRecognizer *_unregisteredTap;
+  RNGoogleMobileAdsNativeWhitespaceTapRecognizer *_unregisteredTap;
   NSHashTable<UIView *> *_reactSubviews;
   dispatch_block_t _debouncedReload;
   // Weak: asset views may already be gone when we tear down (#896 Fabric recycle).
@@ -54,13 +55,12 @@ using namespace facebook::react;
     _nativeAdView = [[GADNativeAdView alloc] init];
     self.contentView = _nativeAdView;
     _reactSubviews = [NSHashTable weakObjectsHashTable];
-    _unregisteredTap =
-        [[UITapGestureRecognizer alloc] initWithTarget:self
-                                                action:@selector(ignoreUnregisteredTap:)];
+    // Weak-target proxy: UIGestureRecognizer retains its target; targeting self
+    // while _nativeAdView owns the recognizer would leak this component.
+    _unregisteredTap = [RNGoogleMobileAdsNativeUnregisteredTap
+        tapRecognizerWithTarget:self
+                         action:@selector(ignoreUnregisteredTap:)];
     _unregisteredTap.delegate = self;
-    _unregisteredTap.cancelsTouchesInView = NO;
-    _unregisteredTap.delaysTouchesBegan = NO;
-    _unregisteredTap.delaysTouchesEnded = NO;
     [_nativeAdView addGestureRecognizer:_unregisteredTap];
   }
 
@@ -69,16 +69,25 @@ using namespace facebook::react;
 
 #pragma mark - UIGestureRecognizerDelegate
 
-- (void)ignoreUnregisteredTap:(UITapGestureRecognizer *)recognizer {
+- (void)ignoreUnregisteredTap:(UIGestureRecognizer *)recognizer {
   // Recognizing the tap makes the SDK's ad-view tap recognizer fail.
   // UIKit still delivers the touch to the original target.
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer
     shouldBeRequiredToFailByGestureRecognizer:(UIGestureRecognizer *)other {
-  // Google Mobile Ads SDK 13.13.0 attaches its click tap recognizer directly to GADNativeAdView.
+  // Predicate: any UITapGestureRecognizer attached to _nativeAdView must wait for
+  // our whitespace gate. Motivated by Google Mobile Ads SDK 13.13.0 attaching its
+  // click recognizer there; still match any tap on that view, not only a named class.
   return recognizer == _unregisteredTap && other.view == _nativeAdView &&
          [other isKindOfClass:UITapGestureRecognizer.class];
+}
+
+- (void)declineUnregisteredTapTouch {
+  // Declined touches must still be received (shouldReceiveTouch: YES) so the
+  // whitespace subclass can setState:Failed. Returning NO or toggling enabled
+  // while Possible leaves requireGestureRecognizerToFail dependents stuck.
+  [_unregisteredTap declineTouch];
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldReceiveTouch:(UITouch *)touch {
@@ -86,14 +95,19 @@ using namespace facebook::react;
     return YES;
   }
   if (!_nativeAdView.nativeAd) {
-    return NO;
+    [self declineUnregisteredTapTouch];
+    return YES;
   }
 
   for (UIView *view = touch.view; view && view != _nativeAdView; view = view.superview) {
     // The SDK mounts the automatic AdChoices badge directly in the ad view.
+    // Non-React direct subviews are treated as SDK chrome. A future full-bleed SDK
+    // click-catcher mounted as a direct subview would also opt touches out of
+    // whitespace suppression here.
     if ([view isKindOfClass:GADAdChoicesView.class] ||
         (view.superview == _nativeAdView && ![_reactSubviews containsObject:view])) {
-      return NO;
+      [self declineUnregisteredTapTouch];
+      return YES;
     }
   }
 
@@ -108,7 +122,8 @@ using namespace facebook::react;
     if ([RNGoogleMobileAdsNativeAssetInteraction point:point
                                   isInsideVisibleAsset:asset
                                                 inView:_nativeAdView]) {
-      return NO;
+      [self declineUnregisteredTapTouch];
+      return YES;
     }
   }
   return YES;
@@ -266,6 +281,10 @@ using namespace facebook::react;
 - (void)dealloc {
   [RNGoogleMobileAdsNativeAssetInteraction
       restoreInteractionOnTrackedAssetViews:_assetViewsDisabled];
+  if (_unregisteredTap != nil) {
+    [_nativeAdView removeGestureRecognizer:_unregisteredTap];
+    _unregisteredTap = nil;
+  }
   _nativeAdView = nil;
   if (_debouncedReload != nil) {
     dispatch_block_cancel(_debouncedReload);

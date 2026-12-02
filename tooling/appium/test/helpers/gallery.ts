@@ -4553,7 +4553,7 @@ export async function proveRepresentativeRequestOutcome(
           const validatorDismiss = await $(
             '-ios predicate string:type == "XCUIElementTypeLink" AND label == "Dismiss"',
           );
-          if (await validatorDismiss.isDisplayed()) {
+          if (await validatorDismiss.isDisplayed().catch(() => false)) {
             await validatorDismiss.click();
           }
           await waitForTestIdTextContaining(
@@ -4566,16 +4566,31 @@ export async function proveRepresentativeRequestOutcome(
             AppiumTestIds.nativeTapStatus,
             'blankTaps=1 adClicks=0',
           );
-          // Observe the counter through the SDK's asynchronous click delivery window.
-          const observeUntil = Date.now() + 1000;
+          // Hold the observation window open so a late SDK click cannot pass.
+          // Throwing when adClicks leaves 0 makes waitUntil retry until timeout
+          // (WDIO does not fail the step on the first throw inside the condition).
+          const observeMs = 1500;
+          const observeUntil = Date.now() + observeMs;
           await driver.waitUntil(
             async () => {
               const status = await findByTestId(AppiumTestIds.nativeTapStatus);
               const outcome = await elementText(status);
+              if (!outcome.includes('adClicks=0')) {
+                throw new Error(`Native blank-area tap recorded an ad click: ${outcome}`);
+              }
               return Date.now() >= observeUntil && outcome.includes('blankTaps=1 adClicks=0');
             },
-            { timeout: 5000, timeoutMsg: 'Native blank-area tap recorded an ad click' },
+            {
+              timeout: observeMs + 4000,
+              timeoutMsg: 'Native blank-area tap recorded an ad click',
+            },
           );
+          // Inverse: registered CTA must still record an SDK click (whitespace
+          // gate must force-fail so requireGestureRecognizerToFail does not block).
+          const cta = await findByTestId(AppiumTestIds.nativeCta);
+          await cta.click();
+          await waitForTestIdTextContaining(AppiumTestIds.nativeTapStatus, 'adClicks=1', 10000);
+          await driver.activateApp(appBundleId()).catch(() => undefined);
         }
         console.log(
           `[render-proof] ${JSON.stringify({
