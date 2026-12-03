@@ -4588,10 +4588,49 @@ export async function proveRepresentativeRequestOutcome(
           // Inverse: registered CTA must still record an SDK click (whitespace
           // gate returns shouldReceiveTouch:NO for assets so it never claims the
           // touch; cancel-sibling only runs on blank-area Recognize).
+          // CTA click-out may open Safari/external UI and bury the gallery under
+          // an overlay; activateApp before observing adClicks so the counter is
+          // readable, and re-activate while waiting if the status stays at 0.
           const cta = await findByTestId(AppiumTestIds.nativeCta);
           await cta.click();
-          await waitForTestIdTextContaining(AppiumTestIds.nativeTapStatus, 'adClicks=1', 10000);
           await driver.activateApp(appBundleId()).catch(() => undefined);
+          let lastCtaStatus = '';
+          try {
+            await driver.waitUntil(
+              async () => {
+                const status = await findByTestId(AppiumTestIds.nativeTapStatus).catch(() => null);
+                if (!status || !(await status.isExisting().catch(() => false))) {
+                  await driver.activateApp(appBundleId()).catch(() => undefined);
+                  return false;
+                }
+                lastCtaStatus = await elementText(status).catch(() => '');
+                if (lastCtaStatus.includes('adClicks=1')) {
+                  return true;
+                }
+                await driver.activateApp(appBundleId()).catch(() => undefined);
+                return false;
+              },
+              {
+                timeout: 10000,
+                timeoutMsg: `Native CTA tap did not record adClicks=1 (lastSeen=${JSON.stringify(lastCtaStatus)})`,
+              },
+            );
+          } catch (err) {
+            try {
+              const dump = await driver.getPageSource();
+              const idx = dump.indexOf(AppiumTestIds.nativeTapStatus);
+              const snip =
+                idx >= 0
+                  ? dump.slice(Math.max(0, idx - 120), idx + 280).replace(/\s+/g, ' ')
+                  : 'testID absent from page source';
+              throw new Error(`${String(err)} | pageSource=${snip}`);
+            } catch (inner) {
+              if (String(inner).includes('pageSource=')) {
+                throw inner;
+              }
+              throw err;
+            }
+          }
         }
         console.log(
           `[render-proof] ${JSON.stringify({
