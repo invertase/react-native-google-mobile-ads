@@ -45,7 +45,9 @@ jobs:
       # Example Podfile sets CC/CXX to repo wrappers (ios/ccache/*). Do not set
       # LD/LDPLUSPLUS (Xcode 27 trap). CCACHE_CONFIGPATH feeds those wrappers;
       # create-symlink remains a backstop for unqualified clang on PATH.
+      # Relative CCACHE_DIR keeps the Actions cache version hash stable across runners.
       CCACHE_CONFIGPATH: ${{ github.workspace }}/RNGoogleMobileAdsExample/ios/ccache/ccache.conf
+      CCACHE_DIR: .ccache
     steps:
       # Set up tool versions
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -64,9 +66,14 @@ jobs:
       # Set path variables needed for caches
       - name: Set workflow variables
         id: workflow-variables
+        # Omit RNGoogleMobileAdsExample/ios/ccache/**: ccache-action --set-config
+        # mutates conf and would poison the save-time hashFiles key.
+        env:
+          CCACHE_KEY_HASH: ${{ hashFiles('yarn.lock', 'packages/core/ios/**', 'packages/core/*.podspec', 'RNGoogleMobileAdsExample/ios/Podfile.lock') }}
         run: |
           echo "metro-cache=$HOME/.metro" >> $GITHUB_OUTPUT
           echo "xcode-version=$(xcodebuild -version|tail -1|cut -f3 -d' ')" >> $GITHUB_OUTPUT
+          echo "ccache-key=${{ runner.os }}-e2e-ios-v3-${CCACHE_KEY_HASH}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         name: Yarn Cache
@@ -78,16 +85,27 @@ jobs:
             ${{ runner.os }}-yarn-
 
       # Native iOS deps compile during yarn/pod install; set up Xcode compile cache first
+      - name: Ensure zstd for Actions cache version
+        run: |
+          set -euo pipefail
+          if ! command -v zstd >/dev/null 2>&1; then
+            brew install zstd
+          fi
+          zstd --version
+
       - uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2.26
         name: Xcode Compile Cache
         with:
-          # v2: CC/CXX wrappers actually populate the blob (v1 stayed ~0 MB).
-          # Sticky content-hash key. Single e2e app-id; append-timestamp: false.
-          # Save on every ref so PR runs can warm the cache for later jobs.
-          key: ${{ runner.os }}-e2e-ios-v2-${{ hashFiles('yarn.lock', 'packages/core/ios/**', 'packages/core/*.podspec', 'RNGoogleMobileAdsExample/ios/Podfile.lock', 'RNGoogleMobileAdsExample/ios/ccache/**') }}
+          # v3: sticky key without ccache/** (conf mutation poisoned v2 save hash).
+          # Prefix restore-keys match timestamped main saves; do not end with `-`
+          # (ccache-action appends trailing `-` when append-timestamp is truthy in restore.ts).
+          # Restore on every ref; save is main-only (see Xcode Compile Cache Save).
+          key: ${{ steps.workflow-variables.outputs.ccache-key }}
+          restore-keys: |
+            ${{ runner.os }}-e2e-ios-v3
           append-timestamp: false
           create-symlink: true
-          max-size: 2G
+          max-size: 500M
           save: false
 
       # setup-ruby macOS Rubies link Homebrew openssl@4 (>=4.1). GitHub
@@ -231,16 +249,17 @@ jobs:
           export RNGMA_WDA_PREBUILT=1
           yarn tests:appium:ios
 
-      # Save only after a green Appium run to avoid cache reservation races on infra aborts.
+      # Main-only save after green Appium. PR/merge_group must not write (quota thrash).
+      # append-timestamp on save publishes a new snapshot; restore prefix still matches.
       - uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2.26
         name: Xcode Compile Cache Save
-        if: success()
+        if: success() && github.ref == 'refs/heads/main'
         with:
-          key: ${{ runner.os }}-e2e-ios-v2-${{ hashFiles('yarn.lock', 'packages/core/ios/**', 'packages/core/*.podspec', 'RNGoogleMobileAdsExample/ios/Podfile.lock', 'RNGoogleMobileAdsExample/ios/ccache/**') }}
-          append-timestamp: false
+          key: ${{ steps.workflow-variables.outputs.ccache-key }}
+          append-timestamp: true
           restore: false
           save: true
-          max-size: 2G
+          max-size: 500M
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         name: Metro Bundler Cache Save
