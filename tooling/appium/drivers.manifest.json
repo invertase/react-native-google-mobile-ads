@@ -6,7 +6,7 @@
     {
       "name": "xcuitest",
       "package": "appium-xcuitest-driver",
-      "version": "13.7.0"
+      "version": "13.8.0"
     },
     {
       "name": "uiautomator2",
