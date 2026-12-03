@@ -68,12 +68,19 @@ jobs:
         id: workflow-variables
         # Omit RNGoogleMobileAdsExample/ios/ccache/**: ccache-action --set-config
         # mutates conf and would poison the save-time hashFiles key.
+        # Sticky ccache key: toolchain (macOS + Xcode) + inputs that change the
+        # native build. Same key → no new upload; only input/toolchain drift
+        # creates a new Actions cache entry.
         env:
           CCACHE_KEY_HASH: ${{ hashFiles('yarn.lock', 'packages/core/ios/**', 'packages/core/*.podspec', 'RNGoogleMobileAdsExample/ios/Podfile.lock') }}
         run: |
-          echo "metro-cache=$HOME/.metro" >> $GITHUB_OUTPUT
-          echo "xcode-version=$(xcodebuild -version|tail -1|cut -f3 -d' ')" >> $GITHUB_OUTPUT
-          echo "ccache-key=${{ runner.os }}-e2e-ios-v3-${CCACHE_KEY_HASH}" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          echo "metro-cache=$HOME/.metro" >> "$GITHUB_OUTPUT"
+          xcode_version="$(xcodebuild -version | tail -1 | cut -f3 -d' ')"
+          macos_version="$(sw_vers -productVersion)"
+          echo "xcode-version=${xcode_version}" >> "$GITHUB_OUTPUT"
+          echo "macos-version=${macos_version}" >> "$GITHUB_OUTPUT"
+          echo "ccache-key=${{ runner.os }}-e2e-ios-v3-xcode${xcode_version}-macos${macos_version}-${CCACHE_KEY_HASH}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         name: Yarn Cache
@@ -96,12 +103,14 @@ jobs:
       - uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2.26
         name: Xcode Compile Cache
         with:
-          # v3: sticky key without ccache/** (conf mutation poisoned v2 save hash).
-          # Prefix restore-keys match timestamped main saves; do not end with `-`
-          # (ccache-action appends trailing `-` when append-timestamp is truthy in restore.ts).
+          # Sticky key = toolchain + build inputs (see workflow-variables). Do not
+          # end restore-keys with `-`: ccache-action appends one because
+          # append-timestamp "false" is truthy via getInput in restore.ts.
           # Restore on every ref; save is main-only (see Xcode Compile Cache Save).
           key: ${{ steps.workflow-variables.outputs.ccache-key }}
           restore-keys: |
+            ${{ runner.os }}-e2e-ios-v3-xcode${{ steps.workflow-variables.outputs.xcode-version }}-macos${{ steps.workflow-variables.outputs.macos-version }}
+            ${{ runner.os }}-e2e-ios-v3-xcode${{ steps.workflow-variables.outputs.xcode-version }}
             ${{ runner.os }}-e2e-ios-v3
           append-timestamp: false
           create-symlink: true
@@ -249,14 +258,15 @@ jobs:
           export RNGMA_WDA_PREBUILT=1
           yarn tests:appium:ios
 
-      # Main-only save after green Appium. PR/merge_group must not write (quota thrash).
-      # append-timestamp on save publishes a new snapshot; restore prefix still matches.
+      # Main-only sticky save after green Appium. Same key as restore: uploads only
+      # when toolchain/build-input hash is new (existing key → reserve fails, no new
+      # entry). PR/merge_group must not write (quota thrash). No append-timestamp.
       - uses: hendrikmuhs/ccache-action@e91f31892a1d1b8c44424b1a94c0b7f52d337168 # v1.2.26
         name: Xcode Compile Cache Save
         if: success() && github.ref == 'refs/heads/main'
         with:
           key: ${{ steps.workflow-variables.outputs.ccache-key }}
-          append-timestamp: true
+          append-timestamp: false
           restore: false
           save: true
           max-size: 500M
