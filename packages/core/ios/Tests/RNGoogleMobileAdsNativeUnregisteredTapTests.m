@@ -20,26 +20,34 @@
 
 @interface RNGoogleMobileAdsNativeUnregisteredTapOwner : NSObject
 @property(nonatomic, assign) NSInteger tapCount;
-- (void)onTap:(UIGestureRecognizer *)recognizer;
+- (void)onWhitespaceTap:(UIGestureRecognizer *)recognizer;
 @end
 
 @implementation RNGoogleMobileAdsNativeUnregisteredTapOwner
-- (void)onTap:(UIGestureRecognizer *)recognizer {
+- (void)onWhitespaceTap:(UIGestureRecognizer *)recognizer {
   self.tapCount += 1;
 }
 @end
 
 /**
- * Dependent tap that mirrors requireGestureRecognizerToFail gating when touches
- * are driven directly (UIKit's gesture environment is not fully in the loop).
- * Recognizes only after the required whitespace recognizer reaches Failed.
+ * UITapGestureRecognizer that records enabled NO→YES cancel cycles. Outside the
+ * real UIGestureEnvironment, state may stay Possible; the disable pulse is the
+ * assertable effect of cancelSiblingTapRecognizers.
  */
-@interface RNGoogleMobileAdsDependentTapRecognizer : UIGestureRecognizer
-@property(nonatomic, weak, nullable) UIGestureRecognizer *mustFailFirst;
+@interface RNGoogleMobileAdsTrackingTapRecognizer : UITapGestureRecognizer
+@property(nonatomic, assign) NSInteger disablePulseCount;
+@property(nonatomic, assign) BOOL recognizedAfterCancel;
 @end
 
-@implementation RNGoogleMobileAdsDependentTapRecognizer {
+@implementation RNGoogleMobileAdsTrackingTapRecognizer {
   UIGestureRecognizerState _handledState;
+}
+
+- (void)setEnabled:(BOOL)enabled {
+  if (!enabled && self.enabled) {
+    self.disablePulseCount += 1;
+  }
+  [super setEnabled:enabled];
 }
 
 - (void)setState:(UIGestureRecognizerState)state {
@@ -66,17 +74,14 @@
 
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
   [super touchesEnded:touches withEvent:event];
-  UIGestureRecognizerState required = self.mustFailFirst.state;
-  if (required != UIGestureRecognizerStateFailed && required != UIGestureRecognizerStateCancelled) {
-    // Stay Possible — same outcome as an unmet requireGestureRecognizerToFail.
+  if (self.disablePulseCount > 0) {
+    // After a cancel pulse, do not Recognize — same product outcome as a
+    // force-failed SDK click recognizer.
+    self.recognizedAfterCancel = NO;
     return;
   }
   self.state = UIGestureRecognizerStateRecognized;
-}
-
-- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
-  [super touchesCancelled:touches withEvent:event];
-  self.state = UIGestureRecognizerStateCancelled;
+  self.recognizedAfterCancel = YES;
 }
 
 - (void)reset {
@@ -124,8 +129,9 @@
     RNGoogleMobileAdsNativeUnregisteredTapOwner *owner =
         [[RNGoogleMobileAdsNativeUnregisteredTapOwner alloc] init];
     weakOwner = owner;
-    tap = [RNGoogleMobileAdsNativeUnregisteredTap tapRecognizerWithTarget:owner
-                                                                   action:@selector(onTap:)];
+    tap = [RNGoogleMobileAdsNativeUnregisteredTap
+        tapRecognizerWithTarget:owner
+                         action:@selector(onWhitespaceTap:)];
     UIView *host = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 40, 40)];
     [host addGestureRecognizer:tap];
     XCTAssertNotNil(weakOwner);
@@ -139,68 +145,83 @@
   XCTAssertTrue(tap.enabled);
 }
 
-- (void)testForceFailureResetsRecognizerSoDependentTapIsNotStuck {
+- (void)testWhitespaceRecognizeCancelsSiblingTapRecognizer {
   UIView *host = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 120, 120)];
   UIWindow *window = [self attachHost:host];
   RNGoogleMobileAdsNativeUnregisteredTapOwner *owner =
       [[RNGoogleMobileAdsNativeUnregisteredTapOwner alloc] init];
   RNGoogleMobileAdsNativeWhitespaceTapRecognizer *whitespace =
       [RNGoogleMobileAdsNativeUnregisteredTap tapRecognizerWithTarget:owner
-                                                               action:@selector(onTap:)];
-  RNGoogleMobileAdsDependentTapRecognizer *sdkTap =
-      [[RNGoogleMobileAdsDependentTapRecognizer alloc] initWithTarget:owner
-                                                               action:@selector(onTap:)];
-  sdkTap.mustFailFirst = whitespace;
-  [sdkTap requireGestureRecognizerToFail:whitespace];
+                                                               action:@selector(onWhitespaceTap:)];
+  RNGoogleMobileAdsTrackingTapRecognizer *sdkTap =
+      [[RNGoogleMobileAdsTrackingTapRecognizer alloc] initWithTarget:nil action:nil];
   [host addGestureRecognizer:whitespace];
   [host addGestureRecognizer:sdkTap];
 
   UIEvent *event = [[UIEvent alloc] init];
   UITouch *began = [self touchInView:host phase:UITouchPhaseBegan];
+  UITouch *ended = [self touchInView:host phase:UITouchPhaseEnded];
   NSSet *beganSet = [NSSet setWithObject:began];
+  NSSet *endedSet = [NSSet setWithObject:ended];
 
-  // Asset / AdChoices decline path: still receive the touch, then Failed via setState:.
-  [whitespace declineTouch];
+  // Sibling starts a tap sequence (Possible), then whitespace touchesEnded
+  // must cancel siblings synchronously before Recognized. Do not rely on the
+  // Recognize action (UIKit may skip it in XCTest, and on device it may run
+  // on a later run-loop turn after a sibling has already Recognized).
+  [sdkTap touchesBegan:beganSet withEvent:event];
   [whitespace touchesBegan:beganSet withEvent:event];
-  XCTAssertEqual(whitespace.state, UIGestureRecognizerStateFailed,
-                 @"declined touch must reach Failed (enabled toggle while Possible does not)");
+  [whitespace touchesEnded:endedSet withEvent:event];
 
-  UITouch *sdkBegan = [self touchInView:host phase:UITouchPhaseBegan];
-  UITouch *sdkEnded = [self touchInView:host phase:UITouchPhaseEnded];
-  [sdkTap touchesBegan:[NSSet setWithObject:sdkBegan] withEvent:event];
-  [sdkTap touchesEnded:[NSSet setWithObject:sdkEnded] withEvent:event];
-  XCTAssertEqual(sdkTap.state, UIGestureRecognizerStateRecognized,
-                 @"dependent tap required to fail whitespace must Recognize after declined path; "
-                 @"stuck Possible means requireGestureRecognizerToFail is still blocking");
+  XCTAssertEqual(whitespace.state, UIGestureRecognizerStateRecognized,
+                 @"undeclined whitespace tap must Recognize");
+  XCTAssertGreaterThanOrEqual(
+      sdkTap.disablePulseCount, 1,
+      @"cancelSiblingTapRecognizers must run inside touchesEnded before Recognized "
+      @"(not only via a later Recognize action or a manual post-hoc cancel)");
+
+  [sdkTap touchesEnded:endedSet withEvent:event];
+  XCTAssertFalse(sdkTap.recognizedAfterCancel,
+                 @"sibling SDK tap must not Recognize after whitespace cancel pulse");
+  XCTAssertNotEqual(sdkTap.state, UIGestureRecognizerStateRecognized);
 
   [host removeGestureRecognizer:whitespace];
   [host removeGestureRecognizer:sdkTap];
   window.hidden = YES;
 }
 
-- (void)testUndeclinedTouchDoesNotFailInTouchesBegan {
-  UIView *host = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 40, 40)];
+- (void)testSiblingTapRecognizesWhenWhitespaceDoesNotReceiveTouch {
+  // Asset / AdChoices / no-ad path: shouldReceiveTouch: returns NO, so the
+  // whitespace gate never claims the touch. Without require-to-fail, the SDK
+  // tap must still be able to Recognize (CTA / registered asset clicks).
+  UIView *host = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 120, 120)];
   UIWindow *window = [self attachHost:host];
   RNGoogleMobileAdsNativeUnregisteredTapOwner *owner =
       [[RNGoogleMobileAdsNativeUnregisteredTapOwner alloc] init];
   RNGoogleMobileAdsNativeWhitespaceTapRecognizer *whitespace =
       [RNGoogleMobileAdsNativeUnregisteredTap tapRecognizerWithTarget:owner
-                                                               action:@selector(onTap:)];
+                                                               action:@selector(onWhitespaceTap:)];
+  RNGoogleMobileAdsTrackingTapRecognizer *sdkTap =
+      [[RNGoogleMobileAdsTrackingTapRecognizer alloc] initWithTarget:nil action:nil];
   [host addGestureRecognizer:whitespace];
+  [host addGestureRecognizer:sdkTap];
 
   UIEvent *event = [[UIEvent alloc] init];
   UITouch *began = [self touchInView:host phase:UITouchPhaseBegan];
-  [whitespace touchesBegan:[NSSet setWithObject:began] withEvent:event];
-  XCTAssertNotEqual(whitespace.state, UIGestureRecognizerStateFailed,
-                    @"whitespace-only taps must not force-fail in touchesBegan; they Recognize "
-                    @"so the SDK tap that required this recognizer to fail is blocked");
-
   UITouch *ended = [self touchInView:host phase:UITouchPhaseEnded];
-  [whitespace touchesEnded:[NSSet setWithObject:ended] withEvent:event];
-  XCTAssertEqual(whitespace.state, UIGestureRecognizerStateRecognized,
-                 @"undeclined whitespace tap must Recognize");
+
+  // Whitespace never receives the touch (shouldReceiveTouch: NO). Only SDK tap.
+  [sdkTap touchesBegan:[NSSet setWithObject:began] withEvent:event];
+  [sdkTap touchesEnded:[NSSet setWithObject:ended] withEvent:event];
+
+  XCTAssertEqual(sdkTap.state, UIGestureRecognizerStateRecognized,
+                 @"SDK tap must Recognize when whitespace does not receive the touch; "
+                 @"stuck Possible would mean a require-to-fail gate is still blocking");
+  XCTAssertEqual(owner.tapCount, 0, @"whitespace action must not run when it never received");
+  XCTAssertEqual(sdkTap.disablePulseCount, 0, @"no cancel pulse when whitespace stays out");
+  XCTAssertEqual(whitespace.state, UIGestureRecognizerStatePossible);
 
   [host removeGestureRecognizer:whitespace];
+  [host removeGestureRecognizer:sdkTap];
   window.hidden = YES;
 }
 

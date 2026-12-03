@@ -41,19 +41,32 @@
 @end
 
 @implementation RNGoogleMobileAdsNativeWhitespaceTapRecognizer {
-  BOOL _declineNextTouch;
+  // XCTest drives touches outside UIGestureEnvironment; setState: is often
+  // ignored and underlying state stays Possible. Mirror terminal requests so
+  // harness assertions (and any state readers) observe Recognized/Failed.
   UIGestureRecognizerState _handledState;
 }
 
-- (void)declineTouch {
-  _declineNextTouch = YES;
+- (void)cancelSiblingTapRecognizers {
+  UIView *view = self.view;
+  if (view == nil) {
+    return;
+  }
+  for (UIGestureRecognizer *other in view.gestureRecognizers) {
+    if (other == self) {
+      continue;
+    }
+    if (![other isKindOfClass:UITapGestureRecognizer.class]) {
+      continue;
+    }
+    // Classic cancel: disabling a Possible/Began tap forces it to fail; re-enable
+    // so the next gesture can run.
+    other.enabled = NO;
+    other.enabled = YES;
+  }
 }
 
 - (void)setState:(UIGestureRecognizerState)state {
-  // Record after super: XCTest-delivered touches often leave UIKit's underlying
-  // state at Possible (setState: ignored outside the real UIGestureEnvironment),
-  // and super may reset synchronously. Dependents / unit assertions still need
-  // to observe the Failed / Recognized this subclass requested.
   [super setState:state];
   _handledState = state;
 }
@@ -73,14 +86,6 @@
 
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
   [super touchesBegan:touches withEvent:event];
-  BOOL decline = _declineNextTouch;
-  _declineNextTouch = NO;
-  if (decline) {
-    // Subclasses may call setState:. Failed unblocks requireGestureRecognizerToFail
-    // dependents so registered-asset / AdChoices taps can proceed.
-    self.state = UIGestureRecognizerStateFailed;
-    return;
-  }
   if (touches.count > 1) {
     self.state = UIGestureRecognizerStateFailed;
   }
@@ -91,13 +96,14 @@
   if (self.state != UIGestureRecognizerStatePossible) {
     return;
   }
-  // Whitespace tap: Recognize so the SDK click recognizer that required us to
-  // fail is blocked. UIKit still delivers the touch to the original target.
+  // Cancel siblings synchronously before Recognized. The Recognize action may
+  // run on a later run-loop turn (after a sibling UITap has already Recognized);
+  // cancel here so blank-area taps cannot record SDK clicks.
+  [self cancelSiblingTapRecognizers];
   self.state = UIGestureRecognizerStateRecognized;
 }
 
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
-  _declineNextTouch = NO;
   [super touchesCancelled:touches withEvent:event];
   if (self.state == UIGestureRecognizerStatePossible) {
     self.state = UIGestureRecognizerStateCancelled;
@@ -107,7 +113,6 @@
 - (void)reset {
   [super reset];
   _handledState = UIGestureRecognizerStatePossible;
-  _declineNextTouch = NO;
 }
 
 @end
