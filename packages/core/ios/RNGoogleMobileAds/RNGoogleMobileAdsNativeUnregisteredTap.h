@@ -23,24 +23,28 @@ NS_ASSUME_NONNULL_BEGIN
  * Whitespace-tap gate for GADNativeAdView.
  *
  * Discrete single-tap recognizer (UIGestureRecognizer subclass, not
- * UITapGestureRecognizer) so declined (asset / AdChoices / SDK chrome) touches
- * can move this recognizer to UIGestureRecognizerStateFailed via setState:.
- * Returning NO from shouldReceiveTouch: alone leaves the recognizer in Possible;
- * toggling enabled while Possible also does not reach Failed.
- * requireGestureRecognizerToFail dependents only unblock once this recognizer is
- * Failed (or Cancelled). Undeclined whitespace taps transition to Recognized so
- * the SDK tap that required this recognizer to fail is blocked.
+ * UITapGestureRecognizer) so sibling SDK click taps can be cancelled by class
+ * without cancelling this gate. Undeclined whitespace taps cancel sibling
+ * UITapGestureRecognizers (enabled NO→YES) synchronously in touchesEnded
+ * before transitioning to Recognized — the Recognize action may arrive on a
+ * later run-loop turn after a sibling has already Recognized. The action
+ * calls cancel again (harmless if already cancelled). Registered-asset /
+ * AdChoices / SDK-chrome touches are filtered out in shouldReceiveTouch:
+ * (return NO) so this recognizer never claims them and the SDK tap proceeds
+ * without a require-to-fail wait. Terminal state is mirrored for XCTest
+ * (setState: is ignored outside the real UIGestureEnvironment).
  *
  * Safe to compile in the lightweight XCTest harness (UIKit only; no GMA / Fabric).
  */
 @interface RNGoogleMobileAdsNativeWhitespaceTapRecognizer : UIGestureRecognizer
 
 /**
- * Mark the next received touch sequence so touchesBegan:withEvent: transitions
- * to Failed instead of continuing toward Recognized. Call from
- * shouldReceiveTouch: and still return YES so the touch is delivered.
+ * Force-fail sibling UITapGestureRecognizers attached to this recognizer's
+ * view by toggling enabled NO→YES. Skips self and non-tap recognizers.
+ * Invoked from touchesEnded before Recognized, and again from the Recognize
+ * action (ignoreUnregisteredTap:) as a safety net.
  */
-- (void)declineTouch;
+- (void)cancelSiblingTapRecognizers;
 
 @end
 

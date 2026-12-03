@@ -4586,7 +4586,8 @@ export async function proveRepresentativeRequestOutcome(
             },
           );
           // Inverse: registered CTA must still record an SDK click (whitespace
-          // gate must force-fail so requireGestureRecognizerToFail does not block).
+          // gate returns shouldReceiveTouch:NO for assets so it never claims the
+          // touch; cancel-sibling only runs on blank-area Recognize).
           const cta = await findByTestId(AppiumTestIds.nativeCta);
           await cta.click();
           await waitForTestIdTextContaining(AppiumTestIds.nativeTapStatus, 'adClicks=1', 10000);

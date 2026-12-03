@@ -70,33 +70,23 @@ using namespace facebook::react;
 #pragma mark - UIGestureRecognizerDelegate
 
 - (void)ignoreUnregisteredTap:(UIGestureRecognizer *)recognizer {
-  // Recognizing the tap makes the SDK's ad-view tap recognizer fail.
-  // UIKit still delivers the touch to the original target.
-}
-
-- (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer
-    shouldBeRequiredToFailByGestureRecognizer:(UIGestureRecognizer *)other {
-  // Predicate: any UITapGestureRecognizer attached to _nativeAdView must wait for
-  // our whitespace gate. Motivated by Google Mobile Ads SDK 13.13.0 attaching its
-  // click recognizer there; still match any tap on that view, not only a named class.
-  return recognizer == _unregisteredTap && other.view == _nativeAdView &&
-         [other isKindOfClass:UITapGestureRecognizer.class];
-}
-
-- (void)declineUnregisteredTapTouch {
-  // Declined touches must still be received (shouldReceiveTouch: YES) so the
-  // whitespace subclass can setState:Failed. Returning NO or toggling enabled
-  // while Possible leaves requireGestureRecognizerToFail dependents stuck.
-  [_unregisteredTap declineTouch];
+  // Safety net: cancel already ran synchronously in touchesEnded before
+  // Recognized; calling again is harmless if siblings are already force-failed.
+  // Do not use requireGestureRecognizerToFail — returning NO from
+  // shouldReceiveTouch: for assets must leave the SDK tap free to proceed.
+  if ([recognizer isKindOfClass:RNGoogleMobileAdsNativeWhitespaceTapRecognizer.class]) {
+    [(RNGoogleMobileAdsNativeWhitespaceTapRecognizer *)recognizer cancelSiblingTapRecognizers];
+  }
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldReceiveTouch:(UITouch *)touch {
   if (recognizer != _unregisteredTap) {
     return YES;
   }
+  // No ad / registered assets / AdChoices / SDK chrome: do not claim the touch.
+  // The whitespace gate stays out of the way so the SDK tap can Recognize.
   if (!_nativeAdView.nativeAd) {
-    [self declineUnregisteredTapTouch];
-    return YES;
+    return NO;
   }
 
   for (UIView *view = touch.view; view && view != _nativeAdView; view = view.superview) {
@@ -106,8 +96,7 @@ using namespace facebook::react;
     // whitespace suppression here.
     if ([view isKindOfClass:GADAdChoicesView.class] ||
         (view.superview == _nativeAdView && ![_reactSubviews containsObject:view])) {
-      [self declineUnregisteredTapTouch];
-      return YES;
+      return NO;
     }
   }
 
@@ -122,8 +111,7 @@ using namespace facebook::react;
     if ([RNGoogleMobileAdsNativeAssetInteraction point:point
                                   isInsideVisibleAsset:asset
                                                 inView:_nativeAdView]) {
-      [self declineUnregisteredTapTouch];
-      return YES;
+      return NO;
     }
   }
   return YES;
