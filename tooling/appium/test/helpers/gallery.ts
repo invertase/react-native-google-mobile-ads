@@ -3966,6 +3966,68 @@ async function nudgeIosAppStateForUtilityClose(): Promise<void> {
   await sleep(600);
 }
 
+/**
+ * Native CTA click-out often leaves SFSafariViewController / Safari / "Continue
+ * to app" chrome over the gallery so `gma.format.native.tap-status` is absent
+ * from the page source. activateApp alone is not enough — dismiss chrome first,
+ * then home+activate (same pattern as utility close), then terminate Safari if
+ * the status node is still missing.
+ *
+ * `mode: 'full'` (default) force-taps Done/Close for Safari/SFSafari chrome —
+ * use when the status testID is missing. `mode: 'light'` skips those blind
+ * Done/Close taps (status already present; avoid hitting unrelated Close) and
+ * only runs continue-to-app / overlay dismiss / activateApp, escalating to
+ * home+activate / terminate-Safari only if status disappears mid-recovery.
+ */
+async function recoverIosAfterNativeCtaClickOut(
+  reason = 'native-cta-click-out',
+  mode: 'full' | 'light' = 'full',
+): Promise<void> {
+  if (isAndroid()) {
+    return;
+  }
+  if (mode === 'full') {
+    for (const name of ['Done', 'Close'] as const) {
+      if (await tapIosNamedControlForce(name)) {
+        await sleep(300);
+        break;
+      }
+    }
+  }
+  await tapIosContinueToAppIfPresent();
+  await dismissIosBlockingOverlays(reason);
+
+  const statusVisible = async (): Promise<boolean> => {
+    const status = await findByTestId(AppiumTestIds.nativeTapStatus).catch(() => null);
+    return !!(status && (await status.isExisting().catch(() => false)));
+  };
+
+  if (await statusVisible()) {
+    if (mode === 'light') {
+      await driver.activateApp(EXAMPLE_IOS_BUNDLE_ID).catch(() => undefined);
+      await sleep(300);
+    }
+    return;
+  }
+
+  await driver.execute('mobile: pressButton', { name: 'home' }).catch(() => undefined);
+  await sleep(500);
+  await driver.activateApp(EXAMPLE_IOS_BUNDLE_ID).catch(() => undefined);
+  await sleep(600);
+
+  if (await statusVisible()) {
+    return;
+  }
+
+  // Simulator-safe last resort: kill Safari so activate can surface the example app.
+  await driver.terminateApp('com.apple.mobilesafari').catch(() => undefined);
+  await driver.activateApp(EXAMPLE_IOS_BUNDLE_ID).catch(() => undefined);
+  await sleep(600);
+  console.log(
+    `[ios-cta-click-out-recover] ${JSON.stringify({ reason, mode, escalated: 'terminate-safari' })}`,
+  );
+}
+
 async function dismissIosDebugMenuIfPresent(): Promise<void> {
   await dismissIosDebugOptionsSheetIfPresent();
   for (const name of ['Dismiss', 'Done', 'Cancel', 'Close']) {
@@ -4588,27 +4650,50 @@ export async function proveRepresentativeRequestOutcome(
           // Inverse: registered CTA must still record an SDK click (whitespace
           // gate returns shouldReceiveTouch:NO for assets so it never claims the
           // touch; cancel-sibling only runs on blank-area Recognize).
-          // CTA click-out may open Safari/external UI and bury the gallery under
-          // an overlay; activateApp before observing adClicks so the counter is
-          // readable, and re-activate while waiting if the status stays at 0.
+          // CTA click-out may open Safari/SFSafari / Continue-to-app chrome and
+          // bury the gallery; recover chrome + home/activate (not activate-only)
+          // before and while observing adClicks.
           const cta = await findByTestId(AppiumTestIds.nativeCta);
           await cta.click();
-          await driver.activateApp(appBundleId()).catch(() => undefined);
+          await recoverIosAfterNativeCtaClickOut('native-cta-click-out:post-click');
           let lastCtaStatus = '';
+          const readCtaAdClicksOne = async (): Promise<boolean> => {
+            const status = await findByTestId(AppiumTestIds.nativeTapStatus).catch(() => null);
+            if (!status || !(await status.isExisting().catch(() => false))) {
+              return false;
+            }
+            lastCtaStatus = await elementText(status).catch(() => '');
+            return lastCtaStatus.includes('adClicks=1');
+          };
           try {
             await driver.waitUntil(
               async () => {
-                const status = await findByTestId(AppiumTestIds.nativeTapStatus).catch(() => null);
-                if (!status || !(await status.isExisting().catch(() => false))) {
-                  await driver.activateApp(appBundleId()).catch(() => undefined);
-                  return false;
+                const status = await findByTestId(AppiumTestIds.nativeTapStatus).catch(
+                  () => null,
+                );
+                const present =
+                  !!status && (await status.isExisting().catch(() => false));
+                if (present) {
+                  lastCtaStatus = await elementText(status).catch(() => '');
+                  if (lastCtaStatus.includes('adClicks=1')) {
+                    return true;
+                  }
+                  // Status present but adClicks still 0 — light path only (no
+                  // blind Done/Close that can hit unrelated Close chrome).
+                  await recoverIosAfterNativeCtaClickOut(
+                    'native-cta-click-out:wait-adClicks',
+                    'light',
+                  );
+                } else {
+                  await recoverIosAfterNativeCtaClickOut(
+                    'native-cta-click-out:wait-missing-status',
+                    'full',
+                  );
                 }
-                lastCtaStatus = await elementText(status).catch(() => '');
-                if (lastCtaStatus.includes('adClicks=1')) {
-                  return true;
-                }
-                await driver.activateApp(appBundleId()).catch(() => undefined);
-                return false;
+                // Re-read after recovery: a slow Done/overlay pass can consume
+                // most of the 10s budget; returning false here would fail even
+                // when the counter is already readable as adClicks=1.
+                return readCtaAdClicksOne();
               },
               {
                 timeout: 10000,
