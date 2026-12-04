@@ -32,8 +32,6 @@
 		A1000000000000000000003A /* RNGoogleMobileAdsNativeAdViewLayout.m in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000003B /* RNGoogleMobileAdsNativeAdViewLayout.m */; };
 		A1000000000000000000003D /* RNGoogleMobileAdsOwnedCallbacksTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000003E /* RNGoogleMobileAdsOwnedCallbacksTests.m */; };
 		A1000000000000000000003F /* RNGoogleMobileAdsOwnedCallbacks.m in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000042 /* RNGoogleMobileAdsOwnedCallbacks.m */; };
-		A100000000000000000000A0 /* RNGoogleMobileAdsNativeUnregisteredTapTests.m in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A1 /* RNGoogleMobileAdsNativeUnregisteredTapTests.m */; };
-		A100000000000000000000A2 /* RNGoogleMobileAdsNativeUnregisteredTap.m in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000A3 /* RNGoogleMobileAdsNativeUnregisteredTap.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -74,9 +72,6 @@
 		A1000000000000000000003E /* RNGoogleMobileAdsOwnedCallbacksTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RNGoogleMobileAdsOwnedCallbacksTests.m; sourceTree = "<group>"; };
 		A10000000000000000000042 /* RNGoogleMobileAdsOwnedCallbacks.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RNGoogleMobileAdsOwnedCallbacks.m; sourceTree = "<group>"; };
 		A10000000000000000000041 /* RNGoogleMobileAdsOwnedCallbacks.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RNGoogleMobileAdsOwnedCallbacks.h; sourceTree = "<group>"; };
-		A100000000000000000000A1 /* RNGoogleMobileAdsNativeUnregisteredTapTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RNGoogleMobileAdsNativeUnregisteredTapTests.m; sourceTree = "<group>"; };
-		A100000000000000000000A3 /* RNGoogleMobileAdsNativeUnregisteredTap.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = RNGoogleMobileAdsNativeUnregisteredTap.m; sourceTree = "<group>"; };
-		A100000000000000000000A4 /* RNGoogleMobileAdsNativeUnregisteredTap.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = RNGoogleMobileAdsNativeUnregisteredTap.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -116,7 +111,6 @@
 				A10000000000000000000034 /* RNGoogleMobileAdsWebViewRegistrationTests.m */,
 				A10000000000000000000091 /* RNGoogleMobileAdsConsentStorageTests.m */,
 				A10000000000000000000039 /* RNGoogleMobileAdsNativeAdViewLayoutTests.m */,
-				A100000000000000000000A1 /* RNGoogleMobileAdsNativeUnregisteredTapTests.m */,
 			);
 			name = Tests;
 			path = Tests;
@@ -155,8 +149,6 @@
 				A10000000000000000000093 /* RNGoogleMobileAdsConsentStorage.m */,
 				A1000000000000000000003C /* RNGoogleMobileAdsNativeAdViewLayout.h */,
 				A1000000000000000000003B /* RNGoogleMobileAdsNativeAdViewLayout.m */,
-				A100000000000000000000A4 /* RNGoogleMobileAdsNativeUnregisteredTap.h */,
-				A100000000000000000000A3 /* RNGoogleMobileAdsNativeUnregisteredTap.m */,
 			);
 			name = RNGoogleMobileAds;
 			path = RNGoogleMobileAds;
@@ -242,8 +234,6 @@
 				A10000000000000000000092 /* RNGoogleMobileAdsConsentStorage.m in Sources */,
 				A10000000000000000000038 /* RNGoogleMobileAdsNativeAdViewLayoutTests.m in Sources */,
 				A1000000000000000000003A /* RNGoogleMobileAdsNativeAdViewLayout.m in Sources */,
-				A100000000000000000000A0 /* RNGoogleMobileAdsNativeUnregisteredTapTests.m in Sources */,
-				A100000000000000000000A2 /* RNGoogleMobileAdsNativeUnregisteredTap.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -417,13 +417,15 @@ You can preload several `NativeAd` instances and render them from a `FlatList` (
 ### Registered assets only
 
 <Warning>
-  Only views wrapped in `NativeAsset` (or `NativeMediaView`) are registered as GMA clickable assets.
-  Do not wrap the entire `NativeAdView` layout in a single `NativeAsset`, and do not stretch one
-  asset view across empty padding — that invents clickable white space and can conflict with AdMob
-  policy. Decorative spacers and non-asset chrome should stay outside `NativeAsset`. On iOS, the ad
-  view limits SDK tap recognition to registered assets and SDK controls such as AdChoices; Android
-  already records no click for the same unregistered whitespace tap. App-owned controls keep their
-  normal touch handling.
+  Use `NativeAsset` (or `NativeMediaView`) for the individual ad assets. Do not wrap the entire
+  `NativeAdView` layout in a single `NativeAsset`, and do not stretch one asset view across empty
+  padding. Keep decorative spacers outside registered asset views, and put feed padding and
+  surrounding app controls outside `NativeAdView`.
+
+For Google-served Native Advanced ads, the SDK can register clicks on blank areas inside
+`NativeAdView`. Let the SDK handle these taps and minimize gaps inside the visible ad card by
+using the available space for media and text.
+
 </Warning>
 
 ### Fullscreen pagers and native video

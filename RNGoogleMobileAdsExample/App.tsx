@@ -786,8 +786,6 @@ function CollapsibleBannerFormat() {
 }
 
 function NativeComponent() {
-  const [blankTaps, setBlankTaps] = useState(0);
-  const [adClicks, setAdClicks] = useState(0);
   const [nativeAd, setNativeAd] = useState<NativeAd>();
   const [requestState, setRequestState] = useState<RequestState>(() => freshRequestState(1));
 
@@ -815,9 +813,6 @@ function NativeComponent() {
       console.debug('Native ad impression');
     });
     nativeAd.addAdEventListener(NativeAdEventType.CLICKED, () => {
-      if (Platform.OS === 'ios') {
-        setAdClicks(count => count + 1);
-      }
       console.debug('Native ad clicked');
     });
     nativeAd.addAdEventListener(NativeAdEventType.PAID, payload => {
@@ -858,25 +853,11 @@ function NativeComponent() {
         {requestOutcomeLabel(requestState)}
       </Text>
       <Text testID={AppiumTestIds.format.native}>Native ad</Text>
-      {Platform.OS === 'ios' && (
-        <Text testID={AppiumTestIds.nativeTapStatus}>
-          {`blankTaps=${blankTaps} adClicks=${adClicks}`}
-        </Text>
-      )}
       <NativeAdView
         nativeAd={nativeAd}
         testID={AppiumTestIds.action.rendered(AppiumTestIds.format.native)}
       >
         <View style={{ padding: 16, gap: 8 }}>
-          {Platform.OS === 'ios' && (
-            <Pressable
-              testID={AppiumTestIds.nativeBlankTap}
-              accessibilityRole="button"
-              accessibilityLabel="Unregistered native ad test area"
-              onPress={() => setBlankTaps(count => count + 1)}
-              style={{ alignSelf: 'center', width: 64, height: 32 }}
-            />
-          )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {nativeAd.icon && (
               <NativeAsset assetType={NativeAssetType.ICON}>
@@ -912,8 +893,6 @@ function NativeComponent() {
         <NativeMediaView />
         <NativeAsset assetType={NativeAssetType.CALL_TO_ACTION}>
           <Text
-            testID={AppiumTestIds.nativeCta}
-            accessibilityLabel="Native ad call to action"
             style={{
               color: 'white',
               fontWeight: 'bold',
