@@ -1484,6 +1484,39 @@ describe('fullscreen hook call forms', () => {
     expect(instances.every(instance => instance.destroy.mock.calls.length === 1)).toBe(true);
   });
 
+  it('replaces an options-owned ad when an Activity is hidden and shown again', () => {
+    const createForAdRequest = jest.spyOn(InterstitialAd, 'createForAdRequest');
+
+    function Probe() {
+      useInterstitialAd({ adUnitId: TestIds.INTERSTITIAL, autoLoad: false });
+      return null;
+    }
+
+    const view = render(
+      <React.Activity mode="visible">
+        <Probe />
+      </React.Activity>,
+    );
+    view.rerender(
+      <React.Activity mode="hidden">
+        <Probe />
+      </React.Activity>,
+    );
+    expect(createForAdRequest).toHaveBeenCalledTimes(1);
+
+    // Showing the Activity reconnects the effects against the destroyed ad.
+    expect(() =>
+      view.rerender(
+        <React.Activity mode="visible">
+          <Probe />
+        </React.Activity>,
+      ),
+    ).not.toThrow();
+    expect(createForAdRequest).toHaveBeenCalledTimes(2);
+
+    view.unmount();
+  });
+
   it('keeps hook order stable when the call form changes', () => {
     let result: Record<string, unknown> | null = null;
 

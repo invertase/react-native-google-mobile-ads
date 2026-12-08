@@ -317,6 +317,7 @@ function useFullScreenAdCore(
   autoLoad: boolean,
   destroyCurrent?: () => FullScreenAd | null | undefined,
   committedConfigRef?: { current: NormalizedHookArgs },
+  isRetired?: (ad: FullScreenAd) => boolean,
 ): FullScreenAdCore {
   // One updater behind every dispatch site, so the equality bail-out applies to
   // all of them. `useState` rather than `useReducer` because only the state
@@ -335,6 +336,8 @@ function useFullScreenAdCore(
   const mountedRef = useRef(false);
   const destroyCurrentRef = useRef(destroyCurrent);
   destroyCurrentRef.current = destroyCurrent;
+  const isRetiredRef = useRef(isRetired);
+  isRetiredRef.current = isRetired;
 
   useLayoutEffect(() => {
     mountedRef.current = true;
@@ -402,7 +405,11 @@ function useFullScreenAdCore(
     dispatch(initialCoreState);
     inFlightRef.current = false;
     loadedRef.current = false;
-    if (!ad) {
+    // React can disconnect and reconnect effects without a render (`<Activity>`
+    // hidden then visible, Fast Refresh). The unmount cleanup has then destroyed
+    // this instance and the creation effect has queued its replacement, so
+    // subscribing here would throw. The replacement subscribes when it renders.
+    if (!ad || isRetiredRef.current?.(ad)) {
       return;
     }
     const unsubscribe = subscribeFullScreenAdEvents(ad, ({ type, payload }) => {
@@ -674,11 +681,17 @@ export function useFullScreenAdForm(
     return replacement;
   }, []);
 
+  const isRetired = useCallback(
+    (candidate: FullScreenAd) => managedAdRef.current?.ad !== candidate,
+    [],
+  );
+
   const core = useFullScreenAdCore(
     ad,
     config.form === 'options' && config.autoLoad,
     destroyCurrent,
     committedConfigRef,
+    isRetired,
   );
 
   useEffect(
