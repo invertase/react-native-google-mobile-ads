@@ -345,7 +345,7 @@ RCT_EXPORT_METHOD(getPurposeLegitimateInterests
 - (void)getPurposeConsents:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject {
   @try {
     NSString *purposeConsents =
-        [[NSUserDefaults standardUserDefaults] stringForKey:@"IABTCF_PurposeConsents"];
+        [[NSUserDefaults standardUserDefaults] stringForKey:@"IABTCF_PurposeConsents"] ?: @"";
     resolve(purposeConsents);
   } @catch (NSError *error) {
     [RNSharedUtils rejectPromiseWithUserInfo:reject
