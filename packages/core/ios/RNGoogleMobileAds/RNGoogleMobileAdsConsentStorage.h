@@ -30,6 +30,31 @@ NS_ASSUME_NONNULL_BEGIN
  */
 + (nullable NSString *)gppStringFromUserDefaults:(NSUserDefaults *)userDefaults;
 
+/**
+ * `IABTCF_PurposeConsents`. A missing key is an empty string, matching Android
+ * `SharedPreferences.getString(..., "")`.
+ * https://github.com/InteractiveAdvertisingBureau/GDPR-Transparency-and-Consent-Framework/blob/master/TCFv2/IAB%20Tech%20Lab%20-%20CMP%20API%20v2.md#in-app-details
+ */
++ (NSString *)purposeConsentsFromUserDefaults:(NSUserDefaults *)userDefaults;
+
+/**
+ * `IABTCF_PurposeLegitimateInterests`. A missing key is an empty string, matching
+ * Android `SharedPreferences.getString(..., "")`.
+ * https://github.com/InteractiveAdvertisingBureau/GDPR-Transparency-and-Consent-Framework/blob/master/TCFv2/IAB%20Tech%20Lab%20-%20CMP%20API%20v2.md#in-app-details
+ */
++ (NSString *)purposeLegitimateInterestsFromUserDefaults:(NSUserDefaults *)userDefaults;
+
+/**
+ * `IABTCF_TCString`. Missing when no CMP has written a transparency string.
+ * https://github.com/InteractiveAdvertisingBureau/GDPR-Transparency-and-Consent-Framework/blob/master/TCFv2/IAB%20Tech%20Lab%20-%20CMP%20API%20v2.md#in-app-details
+ */
++ (nullable NSString *)tcStringFromUserDefaults:(NSUserDefaults *)userDefaults;
+
+/**
+ * `IABTCF_gdprApplies` (0 or 1). Missing is NO, matching Android `getInt(..., 0) == 1`.
+ */
++ (BOOL)gdprAppliesFromUserDefaults:(NSUserDefaults *)userDefaults;
+
 @end
 
 NS_ASSUME_NONNULL_END

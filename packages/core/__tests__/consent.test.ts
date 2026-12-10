@@ -1,3 +1,4 @@
+import { TCModel, TCString } from '@iabtcf/core';
 import { AdsConsent } from '../src';
 import NativeConsentModule from '../src/specs/modules/NativeConsentModule';
 
@@ -6,6 +7,7 @@ jest.mock('../src/specs/modules/NativeConsentModule', () => ({
   __esModule: true,
   default: {
     getGppString: jest.fn(),
+    getTCString: jest.fn(),
   },
 }));
 
@@ -110,6 +112,26 @@ describe('Google Mobile Ads AdsConsent', function () {
       (NativeConsentModule.getGppString as jest.Mock).mockResolvedValueOnce(null);
 
       await expect(AdsConsent.getGppString()).resolves.toBeNull();
+    });
+  });
+
+  describe('getTCModel / getUserChoices without a stored TC string', function () {
+    it('returns an empty TCModel when getTCString resolves null or empty', async function () {
+      const decode = jest.spyOn(TCString, 'decode');
+      const getTCString = NativeConsentModule.getTCString as jest.Mock;
+
+      for (const stored of [null, '']) {
+        getTCString.mockResolvedValue(stored);
+
+        const model = await AdsConsent.getTCModel();
+        expect(model).toBeInstanceOf(TCModel);
+
+        const choices = await AdsConsent.getUserChoices();
+        expect(Object.values(choices).every(value => value === false)).toBe(true);
+      }
+
+      expect(decode).not.toHaveBeenCalled();
+      decode.mockRestore();
     });
   });
 });

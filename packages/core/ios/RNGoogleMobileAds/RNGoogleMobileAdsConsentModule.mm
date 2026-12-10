@@ -304,9 +304,8 @@ RCT_EXPORT_METHOD(getPurposeLegitimateInterests
 
 - (void)getTCString:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject {
   @try {
-    // https://github.com/InteractiveAdvertisingBureau/GDPR-Transparency-and-Consent-Framework/blob/master/TCFv2/IAB%20Tech%20Lab%20-%20CMP%20API%20v2.md#in-app-details
-    NSString *tcString = [[NSUserDefaults standardUserDefaults] objectForKey:@"IABTCF_TCString"];
-    resolve(tcString);
+    resolve([RNGoogleMobileAdsConsentStorage
+        tcStringFromUserDefaults:[NSUserDefaults standardUserDefaults]]);
   } @catch (NSError *error) {
     [RNSharedUtils rejectPromiseWithUserInfo:reject
                                     userInfo:[@{
@@ -331,8 +330,8 @@ RCT_EXPORT_METHOD(getPurposeLegitimateInterests
 
 - (void)getGdprApplies:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject {
   @try {
-    BOOL gdprApplies = [[NSUserDefaults standardUserDefaults] boolForKey:@"IABTCF_gdprApplies"];
-    resolve(@(gdprApplies));
+    resolve(@([RNGoogleMobileAdsConsentStorage
+        gdprAppliesFromUserDefaults:[NSUserDefaults standardUserDefaults]]));
   } @catch (NSError *error) {
     [RNSharedUtils rejectPromiseWithUserInfo:reject
                                     userInfo:[@{
@@ -344,9 +343,8 @@ RCT_EXPORT_METHOD(getPurposeLegitimateInterests
 
 - (void)getPurposeConsents:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject {
   @try {
-    NSString *purposeConsents =
-        [[NSUserDefaults standardUserDefaults] stringForKey:@"IABTCF_PurposeConsents"] ?: @"";
-    resolve(purposeConsents);
+    resolve([RNGoogleMobileAdsConsentStorage
+        purposeConsentsFromUserDefaults:[NSUserDefaults standardUserDefaults]]);
   } @catch (NSError *error) {
     [RNSharedUtils rejectPromiseWithUserInfo:reject
                                     userInfo:[@{
@@ -359,9 +357,8 @@ RCT_EXPORT_METHOD(getPurposeLegitimateInterests
 - (void)getPurposeLegitimateInterests:(RCTPromiseResolveBlock)resolve
                                reject:(RCTPromiseRejectBlock)reject {
   @try {
-    NSString *purposeLegitimateInterests =
-        [[NSUserDefaults standardUserDefaults] stringForKey:@"IABTCF_PurposeLegitimateInterests"];
-    resolve(purposeLegitimateInterests);
+    resolve([RNGoogleMobileAdsConsentStorage
+        purposeLegitimateInterestsFromUserDefaults:[NSUserDefaults standardUserDefaults]]);
   } @catch (NSError *error) {
     [RNSharedUtils rejectPromiseWithUserInfo:reject
                                     userInfo:[@{
