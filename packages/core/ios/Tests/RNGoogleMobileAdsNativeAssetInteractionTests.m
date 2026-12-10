@@ -76,4 +76,78 @@
   XCTAssertFalse([tracked containsObject:child]);
 }
 
+- (void)testDisabledCallToActionHitTestsToHostAndRegisterAssetDisablesBeforeAssign {
+  UIView *host = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 200, 120)];
+  UIView *callToAction = [[UIView alloc] initWithFrame:CGRectMake(110, 40, 70, 40)];
+  UIView *sibling = [[UIView alloc] initWithFrame:CGRectMake(20, 40, 70, 40)];
+  [host addSubview:sibling];
+  [host addSubview:callToAction];
+  callToAction.userInteractionEnabled = YES;
+  sibling.userInteractionEnabled = YES;
+  NSHashTable<UIView *> *tracked = [NSHashTable weakObjectsHashTable];
+
+  [RNGoogleMobileAdsNativeAssetInteraction disableInteractionOnAssetView:callToAction
+                                                              trackingIn:tracked];
+
+  CGPoint ctaCenter =
+      CGPointMake(CGRectGetMidX(callToAction.frame), CGRectGetMidY(callToAction.frame));
+  XCTAssertEqual([host hitTest:ctaCenter withEvent:nil], host,
+                 @"after disableInteractionOnAssetView:trackingIn: the CTA center must hit-test "
+                 @"to the ad host");
+
+  CGPoint siblingCenter = CGPointMake(CGRectGetMidX(sibling.frame), CGRectGetMidY(sibling.frame));
+  XCTAssertEqual([host hitTest:siblingCenter withEvent:nil], sibling,
+                 @"a sibling left interactive must still hit-test to itself");
+
+  // The unit target cannot compile RNGoogleMobileAdsNativeView.mm (GMA / Fabric).
+  // Read it from the test so this fails when registerAsset: stops disabling
+  // interaction before it assigns the asset view.
+  NSString *testFile = [NSString stringWithUTF8String:__FILE__];
+  NSString *nativeViewPath = [[[testFile stringByDeletingLastPathComponent]
+      stringByAppendingPathComponent:@"../RNGoogleMobileAds/RNGoogleMobileAdsNativeView.mm"]
+      stringByStandardizingPath];
+  NSError *readError = nil;
+  NSString *source = [NSString stringWithContentsOfFile:nativeViewPath
+                                               encoding:NSUTF8StringEncoding
+                                                  error:&readError];
+  XCTAssertNotNil(source, @"expected to read registerAsset: from %@ (%@)", nativeViewPath,
+                  readError);
+  if (source == nil) {
+    return;
+  }
+
+  NSRange methodStart = [source rangeOfString:@"- (void)registerAsset:"];
+  XCTAssertNotEqual(methodStart.location, (NSUInteger)NSNotFound,
+                    @"-registerAsset: must stay in RNGoogleMobileAdsNativeView.mm");
+  if (methodStart.location == NSNotFound) {
+    return;
+  }
+
+  NSRange rest = NSMakeRange(NSMaxRange(methodStart), source.length - NSMaxRange(methodStart));
+  NSRange nextMethod = [source rangeOfString:@"\n- (" options:0 range:rest];
+  NSRange endImpl = [source rangeOfString:@"\n@end" options:0 range:rest];
+  NSUInteger methodEnd = nextMethod.location != NSNotFound ? nextMethod.location : endImpl.location;
+  XCTAssertNotEqual(methodEnd, (NSUInteger)NSNotFound,
+                    @"registerAsset: must have a bounded method body");
+  if (methodEnd == NSNotFound) {
+    return;
+  }
+
+  NSString *method = [source
+      substringWithRange:NSMakeRange(methodStart.location, methodEnd - methodStart.location)];
+  NSRange disable = [method rangeOfString:@"disableInteractionOnAssetView:"];
+  NSRange assign = [method rangeOfString:@"setValue:view forKey:property"];
+  XCTAssertNotEqual(disable.location, (NSUInteger)NSNotFound,
+                    @"registerAsset: must call disableInteractionOnAssetView:");
+  XCTAssertNotEqual(
+      assign.location, (NSUInteger)NSNotFound,
+      @"registerAsset: must assign the asset view with setValue:view forKey:property");
+  if (disable.location == NSNotFound || assign.location == NSNotFound) {
+    return;
+  }
+  XCTAssertLessThan(disable.location, assign.location,
+                    @"registerAsset: must call disableInteractionOnAssetView: before it assigns "
+                    @"the asset view");
+}
+
 @end
