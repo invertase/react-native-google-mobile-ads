@@ -688,7 +688,11 @@ type AdsConsentInfoKeys = Equal<
 >;
 type AdsConsentInfoOptionsKeys = Equal<
   keyof AdsConsentInfoOptions,
-  'debugGeography' | 'tagForUnderAgeOfConsent' | 'testDeviceIdentifiers' | 'consentSyncId'
+  | 'debugGeography'
+  | 'tagForUnderAgeOfConsent'
+  | 'testDeviceIdentifiers'
+  | 'forceTesting'
+  | 'consentSyncId'
 >;
 type AdsConsentUserChoicesKeys = Equal<
   keyof AdsConsentUserChoices,

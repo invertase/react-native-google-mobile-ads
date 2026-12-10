@@ -87,31 +87,47 @@ public class ReactNativeGoogleMobileAdsConsentModule extends NativeConsentModule
     return consentStatusMap;
   }
 
+  /**
+   * Builds the UMP debug settings for {@code requestInfoUpdate}. Package-visible so unit tests can
+   * observe {@code forceTesting} without requesting a consent-info update.
+   *
+   * <p>{@code forceTesting} maps to {@code ConsentDebugSettings.Builder.setForceTesting}. iOS has
+   * no equivalent and ignores the flag.
+   */
+  ConsentDebugSettings.Builder createDebugSettingsBuilder(@Nullable ReadableMap options) {
+    ConsentDebugSettings.Builder debugSettingsBuilder =
+        new ConsentDebugSettings.Builder(getReactApplicationContext().getApplicationContext());
+    ReadableMap safeOptions = options != null ? options : Arguments.createMap();
+
+    if (safeOptions.hasKey("testDeviceIdentifiers")) {
+      ReadableArray devices = safeOptions.getArray("testDeviceIdentifiers");
+
+      if (devices != null) {
+        for (int i = 0; i < devices.size(); i++) {
+          debugSettingsBuilder.addTestDeviceHashedId(devices.getString(i));
+        }
+      }
+    }
+
+    if (safeOptions.hasKey("debugGeography")) {
+      debugSettingsBuilder.setDebugGeography(safeOptions.getInt("debugGeography"));
+    }
+
+    if (safeOptions.hasKey("forceTesting") && !safeOptions.isNull("forceTesting")) {
+      debugSettingsBuilder.setForceTesting(safeOptions.getBoolean("forceTesting"));
+    }
+
+    return debugSettingsBuilder;
+  }
+
   @Override
   @ReactMethod
   public void requestInfoUpdate(@Nullable final ReadableMap options, final Promise promise) {
     try {
       ConsentRequestParameters.Builder paramsBuilder = new ConsentRequestParameters.Builder();
-      ConsentDebugSettings.Builder debugSettingsBuilder =
-          new ConsentDebugSettings.Builder(getReactApplicationContext().getApplicationContext());
-
       ReadableMap safeOptions = options != null ? options : Arguments.createMap();
 
-      if (safeOptions.hasKey("testDeviceIdentifiers")) {
-        ReadableArray devices = safeOptions.getArray("testDeviceIdentifiers");
-
-        if (devices != null) {
-          for (int i = 0; i < devices.size(); i++) {
-            debugSettingsBuilder.addTestDeviceHashedId(devices.getString(i));
-          }
-        }
-      }
-
-      if (safeOptions.hasKey("debugGeography")) {
-        debugSettingsBuilder.setDebugGeography(safeOptions.getInt("debugGeography"));
-      }
-
-      paramsBuilder.setConsentDebugSettings(debugSettingsBuilder.build());
+      paramsBuilder.setConsentDebugSettings(createDebugSettingsBuilder(safeOptions).build());
 
       if (safeOptions.hasKey("tagForUnderAgeOfConsent")) {
         paramsBuilder.setTagForUnderAgeOfConsent(safeOptions.getBoolean("tagForUnderAgeOfConsent"));

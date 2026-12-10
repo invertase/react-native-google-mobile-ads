@@ -132,6 +132,7 @@ namespace JS {
       std::optional<double> debugGeography() const;
       std::optional<bool> tagForUnderAgeOfConsent() const;
       std::optional<facebook::react::LazyVector<NSString *>> testDeviceIdentifiers() const;
+      std::optional<bool> forceTesting() const;
       NSString *consentSyncId() const;
 
       AdsConsentInfoOptions(NSDictionary *const v) : _v(v) {}
@@ -560,6 +561,11 @@ inline std::optional<facebook::react::LazyVector<NSString *>> JS::NativeConsentM
 {
   id const p = _v[@"testDeviceIdentifiers"];
   return RCTBridgingToOptionalVec(p, ^NSString *(id itemValue_0) { return RCTBridgingToString(itemValue_0); });
+}
+inline std::optional<bool> JS::NativeConsentModule::AdsConsentInfoOptions::forceTesting() const
+{
+  id const p = _v[@"forceTesting"];
+  return RCTBridgingToOptionalBool(p);
 }
 inline NSString *JS::NativeConsentModule::AdsConsentInfoOptions::consentSyncId() const
 {

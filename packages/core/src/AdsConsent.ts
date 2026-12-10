@@ -16,6 +16,7 @@
  */
 
 import { TCModel, TCString } from '@iabtcf/core';
+import { Platform } from 'react-native';
 import { AdsConsentPurposes } from './AdsConsentPurposes';
 import { AdsConsentSpecialFeatures } from './AdsConsentSpecialFeatures';
 import { isPropertySet, isArray, isBoolean, isObject, isString } from './common';
@@ -64,6 +65,23 @@ export const AdsConsent: AdsConsentInterface = {
             "AdsConsent.requestInfoUpdate(*) 'options.testDeviceIdentifiers' expected an array of string values.",
           );
         }
+      }
+    }
+
+    if (isPropertySet(options, 'forceTesting')) {
+      if (!isBoolean(options.forceTesting)) {
+        throw new Error(
+          "AdsConsent.requestInfoUpdate(*) 'options.forceTesting' expected a boolean value.",
+        );
+      }
+
+      if (options.forceTesting && Platform.OS === 'ios') {
+        // The iOS UMP SDK has no setForceTesting. Say so at the call site; the flag is still
+        // forwarded so Android builds of the same JS keep working.
+        // eslint-disable-next-line no-console
+        console.warn(
+          "AdsConsent.requestInfoUpdate(*) 'options.forceTesting' is Android-only and was ignored. Google UMP has no iOS equivalent. On iOS, debug geography already applies to the simulator and to devices listed in testDeviceIdentifiers.",
+        );
       }
     }
 

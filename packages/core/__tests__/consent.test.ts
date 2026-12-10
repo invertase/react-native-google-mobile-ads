@@ -1,4 +1,5 @@
 import { TCModel, TCString } from '@iabtcf/core';
+import { Platform } from 'react-native';
 import { AdsConsent } from '../src';
 import NativeConsentModule from '../src/specs/modules/NativeConsentModule';
 
@@ -8,6 +9,7 @@ jest.mock('../src/specs/modules/NativeConsentModule', () => ({
   default: {
     getGppString: jest.fn(),
     getTCString: jest.fn(),
+    requestInfoUpdate: jest.fn(),
   },
 }));
 
@@ -71,6 +73,47 @@ describe('Google Mobile Ads AdsConsent', function () {
       ).toThrow(
         "AdsConsent.requestInfoUpdate(*) 'options.testDeviceIdentifiers' expected an array of string values.",
       );
+    });
+
+    it('throws if options.forceTesting is not a boolean', function () {
+      expect(() =>
+        AdsConsent.requestInfoUpdate({
+          // @ts-ignore
+          forceTesting: 'yes',
+        }),
+      ).toThrow(
+        "AdsConsent.requestInfoUpdate(*) 'options.forceTesting' expected a boolean value.",
+      );
+    });
+
+    it('warns and still calls native when forceTesting is set on iOS', function () {
+      const originalOS = Platform.OS;
+      Platform.OS = 'ios';
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+      AdsConsent.requestInfoUpdate({ forceTesting: true });
+
+      expect(warn).toHaveBeenCalledWith(
+        "AdsConsent.requestInfoUpdate(*) 'options.forceTesting' is Android-only and was ignored. Google UMP has no iOS equivalent. On iOS, debug geography already applies to the simulator and to devices listed in testDeviceIdentifiers.",
+      );
+      expect(NativeConsentModule.requestInfoUpdate).toHaveBeenCalledWith({ forceTesting: true });
+
+      warn.mockRestore();
+      Platform.OS = originalOS;
+    });
+
+    it('does not warn when forceTesting is set on Android', function () {
+      const originalOS = Platform.OS;
+      Platform.OS = 'android';
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+      AdsConsent.requestInfoUpdate({ forceTesting: true });
+
+      expect(warn).not.toHaveBeenCalled();
+      expect(NativeConsentModule.requestInfoUpdate).toHaveBeenCalledWith({ forceTesting: true });
+
+      warn.mockRestore();
+      Platform.OS = originalOS;
     });
 
     it('throws if options.consentSyncId is not a string', function () {

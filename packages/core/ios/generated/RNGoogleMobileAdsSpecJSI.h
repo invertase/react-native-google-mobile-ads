@@ -383,14 +383,15 @@ struct NativeConsentModuleAdsConsentInfoBridging {
 
 #pragma mark - NativeConsentModuleAdsConsentInfoOptions
 
-template <typename P0, typename P1, typename P2, typename P3>
+template <typename P0, typename P1, typename P2, typename P3, typename P4>
 struct NativeConsentModuleAdsConsentInfoOptions {
   P0 debugGeography{};
   P1 tagForUnderAgeOfConsent{};
   P2 testDeviceIdentifiers{};
-  P3 consentSyncId;
+  P3 forceTesting{};
+  P4 consentSyncId;
   bool operator==(const NativeConsentModuleAdsConsentInfoOptions &other) const {
-    return debugGeography == other.debugGeography && tagForUnderAgeOfConsent == other.tagForUnderAgeOfConsent && testDeviceIdentifiers == other.testDeviceIdentifiers && consentSyncId == other.consentSyncId;
+    return debugGeography == other.debugGeography && tagForUnderAgeOfConsent == other.tagForUnderAgeOfConsent && testDeviceIdentifiers == other.testDeviceIdentifiers && forceTesting == other.forceTesting && consentSyncId == other.consentSyncId;
   }
 };
 
@@ -406,6 +407,7 @@ struct NativeConsentModuleAdsConsentInfoOptionsBridging {
       bridging::fromJs<decltype(types.debugGeography)>(rt, value.getProperty(rt, "debugGeography"), jsInvoker),
       bridging::fromJs<decltype(types.tagForUnderAgeOfConsent)>(rt, value.getProperty(rt, "tagForUnderAgeOfConsent"), jsInvoker),
       bridging::fromJs<decltype(types.testDeviceIdentifiers)>(rt, value.getProperty(rt, "testDeviceIdentifiers"), jsInvoker),
+      bridging::fromJs<decltype(types.forceTesting)>(rt, value.getProperty(rt, "forceTesting"), jsInvoker),
       bridging::fromJs<decltype(types.consentSyncId)>(rt, value.getProperty(rt, "consentSyncId"), jsInvoker)};
     return result;
   }
@@ -418,6 +420,9 @@ struct NativeConsentModuleAdsConsentInfoOptionsBridging {
     return bridging::toJs(rt, value);
   }
   static jsi::Array testDeviceIdentifiersToJs(jsi::Runtime &rt, decltype(types.testDeviceIdentifiers) value) {
+    return bridging::toJs(rt, value);
+  }
+  static bool forceTestingToJs(jsi::Runtime &rt, decltype(types.forceTesting) value) {
     return bridging::toJs(rt, value);
   }
   static jsi::String consentSyncIdToJs(jsi::Runtime &rt, decltype(types.consentSyncId) value) {
@@ -438,6 +443,9 @@ struct NativeConsentModuleAdsConsentInfoOptionsBridging {
     }
     if (value.testDeviceIdentifiers) {
       result.setProperty(rt, "testDeviceIdentifiers", bridging::toJs(rt, value.testDeviceIdentifiers.value(), jsInvoker));
+    }
+    if (value.forceTesting) {
+      result.setProperty(rt, "forceTesting", bridging::toJs(rt, value.forceTesting.value(), jsInvoker));
     }
     if (value.consentSyncId) {
       result.setProperty(rt, "consentSyncId", bridging::toJs(rt, value.consentSyncId.value(), jsInvoker));
