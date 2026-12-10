@@ -48,4 +48,52 @@ static NSString *const kGppString = @"DBABMA~CPXxRfAPXxRfAAfKABENB-CgAAAAAAAAAAY
   XCTAssertNil([RNGoogleMobileAdsConsentStorage gppStringFromUserDefaults:self.userDefaults]);
 }
 
+- (void)testReturnsStoredPurposeConsents {
+  [self.userDefaults setObject:@"100" forKey:@"IABTCF_PurposeConsents"];
+  XCTAssertEqualObjects(
+      [RNGoogleMobileAdsConsentStorage purposeConsentsFromUserDefaults:self.userDefaults], @"100");
+}
+
+- (void)testReturnsEmptyStringWhenNoPurposeConsentsAreStored {
+  XCTAssertEqualObjects(
+      [RNGoogleMobileAdsConsentStorage purposeConsentsFromUserDefaults:self.userDefaults], @"");
+}
+
+- (void)testReturnsStoredPurposeLegitimateInterests {
+  [self.userDefaults setObject:@"010" forKey:@"IABTCF_PurposeLegitimateInterests"];
+  XCTAssertEqualObjects([RNGoogleMobileAdsConsentStorage
+                            purposeLegitimateInterestsFromUserDefaults:self.userDefaults],
+                        @"010");
+}
+
+- (void)testReturnsEmptyStringWhenNoPurposeLegitimateInterestsAreStored {
+  XCTAssertEqualObjects([RNGoogleMobileAdsConsentStorage
+                            purposeLegitimateInterestsFromUserDefaults:self.userDefaults],
+                        @"");
+}
+
+- (void)testReturnsStoredTcString {
+  [self.userDefaults setObject:@"CPxxxx" forKey:@"IABTCF_TCString"];
+  XCTAssertEqualObjects(
+      [RNGoogleMobileAdsConsentStorage tcStringFromUserDefaults:self.userDefaults], @"CPxxxx");
+}
+
+- (void)testReturnsNilWhenNoTcStringIsStored {
+  XCTAssertNil([RNGoogleMobileAdsConsentStorage tcStringFromUserDefaults:self.userDefaults]);
+}
+
+- (void)testGdprAppliesIsFalseWhenMissing {
+  XCTAssertFalse([RNGoogleMobileAdsConsentStorage gdprAppliesFromUserDefaults:self.userDefaults]);
+}
+
+- (void)testGdprAppliesIsTrueWhenStoredAsOne {
+  [self.userDefaults setInteger:1 forKey:@"IABTCF_gdprApplies"];
+  XCTAssertTrue([RNGoogleMobileAdsConsentStorage gdprAppliesFromUserDefaults:self.userDefaults]);
+}
+
+- (void)testGdprAppliesIsFalseWhenStoredAsZero {
+  [self.userDefaults setInteger:0 forKey:@"IABTCF_gdprApplies"];
+  XCTAssertFalse([RNGoogleMobileAdsConsentStorage gdprAppliesFromUserDefaults:self.userDefaults]);
+}
+
 @end

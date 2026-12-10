@@ -22,4 +22,20 @@
   return [userDefaults stringForKey:@"IABGPP_HDR_GppString"];
 }
 
++ (NSString *)purposeConsentsFromUserDefaults:(NSUserDefaults *)userDefaults {
+  return [userDefaults stringForKey:@"IABTCF_PurposeConsents"] ?: @"";
+}
+
++ (NSString *)purposeLegitimateInterestsFromUserDefaults:(NSUserDefaults *)userDefaults {
+  return [userDefaults stringForKey:@"IABTCF_PurposeLegitimateInterests"] ?: @"";
+}
+
++ (nullable NSString *)tcStringFromUserDefaults:(NSUserDefaults *)userDefaults {
+  return [userDefaults stringForKey:@"IABTCF_TCString"];
+}
+
++ (BOOL)gdprAppliesFromUserDefaults:(NSUserDefaults *)userDefaults {
+  return [userDefaults boolForKey:@"IABTCF_gdprApplies"];
+}
+
 @end

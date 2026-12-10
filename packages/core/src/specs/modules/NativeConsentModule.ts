@@ -430,8 +430,10 @@ export interface AdsConsentInterface {
    *
    * const tcString = await AdsConsent.getTCString();
    * ```
+   *
+   * Resolves `null` when no CMP has stored `IABTCF_TCString`.
    */
-  getTCString(): Promise<string>;
+  getTCString(): Promise<string | null>;
 
   /**
    * Returns the value stored under the `IABGPP_HDR_GppString` key
@@ -556,7 +558,7 @@ export interface Spec extends TurboModule {
   showPrivacyOptionsForm(): Promise<AdsConsentInfo>;
   loadAndShowConsentFormIfRequired(): Promise<AdsConsentInfo>;
   getConsentInfo(): Promise<AdsConsentInfo>;
-  getTCString(): Promise<string>;
+  getTCString(): Promise<string | null>;
   getGppString(): Promise<string | null>;
   getGdprApplies(): Promise<boolean>;
   getPurposeConsents(): Promise<string>;

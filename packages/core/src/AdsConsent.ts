@@ -121,6 +121,9 @@ export const AdsConsent: AdsConsentInterface = {
 
   async getTCModel() {
     const tcString = await native.getTCString();
+    if (!tcString) {
+      return new TCModel();
+    }
     return TCString.decode(tcString);
   },
 
@@ -142,7 +145,7 @@ export const AdsConsent: AdsConsentInterface = {
     let tcModel: TCModel;
 
     try {
-      tcModel = TCString.decode(tcString);
+      tcModel = tcString ? TCString.decode(tcString) : new TCModel();
     } catch (e) {
       tcModel = new TCModel();
 
