@@ -115,6 +115,19 @@ export interface AdsConsentInfoOptions {
   testDeviceIdentifiers?: string[];
 
   /**
+   * Android only. When `true`, Google UMP applies `debugGeography` on every Android device, not only
+   * emulators and ids in `testDeviceIdentifiers`. Maps to `ConsentDebugSettings.Builder.setForceTesting`.
+   *
+   * iOS has no equivalent API. Passing `true` on iOS is ignored and logs a warning. On iOS, debug
+   * geography already applies to the simulator and to devices listed in `testDeviceIdentifiers`.
+   *
+   * Do not ship `true` in a release build.
+   *
+   * @see https://developers.google.com/admob/android/privacy/api/reference/com/google/android/ump/ConsentDebugSettings.Builder#setForceTesting(boolean)
+   */
+  forceTesting?: boolean;
+
+  /**
    * Consent sync identifier used by Google UMP to sync a user's consent decision across your apps.
    *
    * **Beta (Google UMP):** Sync consent across apps is a Google UMP beta feature. Enable consent

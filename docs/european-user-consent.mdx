@@ -328,6 +328,8 @@ such as [react-native-device-info](https://github.com/react-native-community/rea
 
 > Emulators are automatically whitelisted.
 
+`forceTesting` is Android-only. Set it to `true` to apply `debugGeography` on every Android device, including ones that are not in `testDeviceIdentifiers`. Do not ship this in a release build. Google UMP has no iOS equivalent, so iOS ignores the flag and logs a warning. On iOS, debug geography already applies to the simulator and to devices listed in `testDeviceIdentifiers`.
+
 To set a debug location, use the `debugGeography` key. It accepts 3 values:
 
 - **DISABLED**: Removes any previous debug locations.

@@ -99,6 +99,8 @@ RCT_EXPORT_METHOD(requestInfoUpdate
       (UMPDebugGeography)([options[@"debugGeography"] integerValue] ?: UMPDebugGeographyDisabled);
   debugSettings.testDeviceIdentifiers =
       [options valueForKeyPath:@"testDeviceIdentifiers"] ?: [[NSMutableArray alloc] init];
+  // forceTesting is Android-only (ConsentDebugSettings.Builder.setForceTesting). iOS UMP has no
+  // equivalent, so the flag is ignored here. The JS API warns when it is set on iOS.
 
   parameters.debugSettings = debugSettings;
   parameters.tagForUnderAgeOfConsent = [options[@"tagForUnderAgeOfConsent"] boolValue] ?: FALSE;
@@ -206,6 +208,8 @@ RCT_EXPORT_METHOD(getPurposeLegitimateInterests
       : [[NSMutableArray alloc] init];
 
   parameters.debugSettings = debugSettings;
+  // forceTesting is Android-only (ConsentDebugSettings.Builder.setForceTesting). iOS UMP has no
+  // equivalent, so the flag is ignored here. The JS API warns when it is set on iOS.
   parameters.tagForUnderAgeOfConsent = options.tagForUnderAgeOfConsent().value_or(FALSE);
   NSString *consentSyncId = options.consentSyncId();
   if (consentSyncId != nil) {
