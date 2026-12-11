@@ -181,24 +181,23 @@ public class ReactNativeGoogleMobileAdsConsentModule extends NativeConsentModule
         return;
       }
 
-      currentActivity.runOnUiThread(
-          () ->
-              UserMessagingPlatform.loadConsentForm(
-                  getReactApplicationContext(),
-                  consentForm ->
-                      consentForm.show(
-                          currentActivity,
-                          formError -> {
-                            if (formError != null) {
-                              ReactNativeModule.rejectPromiseWithCodeAndMessage(
-                                  promise, "consent-form-error", formError.getMessage());
-                            } else {
-                              promise.resolve(getConsentInformation());
-                            }
-                          }),
-                  formError ->
-                      ReactNativeModule.rejectPromiseWithCodeAndMessage(
-                          promise, "consent-form-error", formError.getMessage())));
+      currentActivity.runOnUiThread(() ->
+          UserMessagingPlatform.loadConsentForm(
+              getReactApplicationContext(),
+              consentForm ->
+                  consentForm.show(
+                      currentActivity,
+                      formError -> {
+                        if (formError != null) {
+                          ReactNativeModule.rejectPromiseWithCodeAndMessage(
+                              promise, "consent-form-error", formError.getMessage());
+                        } else {
+                          promise.resolve(getConsentInformation());
+                        }
+                      }),
+              formError ->
+                  ReactNativeModule.rejectPromiseWithCodeAndMessage(
+                      promise, "consent-form-error", formError.getMessage())));
     } catch (Exception e) {
       ReactNativeModule.rejectPromiseWithCodeAndMessage(
           promise, "consent-form-error", e.toString());
@@ -219,18 +218,17 @@ public class ReactNativeGoogleMobileAdsConsentModule extends NativeConsentModule
         return;
       }
 
-      currentActivity.runOnUiThread(
-          () ->
-              UserMessagingPlatform.showPrivacyOptionsForm(
-                  currentActivity,
-                  formError -> {
-                    if (formError != null) {
-                      ReactNativeModule.rejectPromiseWithCodeAndMessage(
-                          promise, "privacy-options-form-error", formError.getMessage());
-                    } else {
-                      promise.resolve(getConsentInformation());
-                    }
-                  }));
+      currentActivity.runOnUiThread(() ->
+          UserMessagingPlatform.showPrivacyOptionsForm(
+              currentActivity,
+              formError -> {
+                if (formError != null) {
+                  ReactNativeModule.rejectPromiseWithCodeAndMessage(
+                      promise, "privacy-options-form-error", formError.getMessage());
+                } else {
+                  promise.resolve(getConsentInformation());
+                }
+              }));
     } catch (Exception e) {
       ReactNativeModule.rejectPromiseWithCodeAndMessage(
           promise, "consent-form-error", e.toString());
@@ -252,18 +250,17 @@ public class ReactNativeGoogleMobileAdsConsentModule extends NativeConsentModule
         return;
       }
 
-      currentActivity.runOnUiThread(
-          () ->
-              UserMessagingPlatform.loadAndShowConsentFormIfRequired(
-                  currentActivity,
-                  formError -> {
-                    if (formError != null) {
-                      ReactNativeModule.rejectPromiseWithCodeAndMessage(
-                          promise, "consent-form-error", formError.getMessage());
-                    } else {
-                      promise.resolve(getConsentInformation());
-                    }
-                  }));
+      currentActivity.runOnUiThread(() ->
+          UserMessagingPlatform.loadAndShowConsentFormIfRequired(
+              currentActivity,
+              formError -> {
+                if (formError != null) {
+                  ReactNativeModule.rejectPromiseWithCodeAndMessage(
+                      promise, "consent-form-error", formError.getMessage());
+                } else {
+                  promise.resolve(getConsentInformation());
+                }
+              }));
     } catch (Exception e) {
       ReactNativeModule.rejectPromiseWithCodeAndMessage(
           promise, "consent-form-error", e.toString());

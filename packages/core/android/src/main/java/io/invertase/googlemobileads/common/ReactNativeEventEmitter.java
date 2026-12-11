@@ -44,30 +44,27 @@ public class ReactNativeEventEmitter {
   }
 
   public void attachReactContext(final ReactContext reactContext) {
-    handler.post(
-        () -> {
-          ReactNativeEventEmitter.this.reactContext = reactContext;
-          sendQueuedEvents();
-        });
+    handler.post(() -> {
+      ReactNativeEventEmitter.this.reactContext = reactContext;
+      sendQueuedEvents();
+    });
   }
 
   public void notifyJsReady(Boolean ready) {
-    handler.post(
-        () -> {
-          jsReady = ready;
-          sendQueuedEvents();
-        });
+    handler.post(() -> {
+      jsReady = ready;
+      sendQueuedEvents();
+    });
   }
 
   public void sendEvent(final NativeEvent event) {
-    handler.post(
-        () -> {
-          synchronized (jsListeners) {
-            if (!jsListeners.containsKey(event.getEventName()) || !emit(event)) {
-              queuedEvents.add(event);
-            }
-          }
-        });
+    handler.post(() -> {
+      synchronized (jsListeners) {
+        if (!jsListeners.containsKey(event.getEventName()) || !emit(event)) {
+          queuedEvents.add(event);
+        }
+      }
+    });
   }
 
   public void addListener(String eventName) {
