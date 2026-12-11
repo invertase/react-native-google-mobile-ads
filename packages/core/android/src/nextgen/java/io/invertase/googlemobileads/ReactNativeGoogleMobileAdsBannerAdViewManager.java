@@ -212,13 +212,12 @@ public class ReactNativeGoogleMobileAdsBannerAdViewManager
     NextGenMobileAdsGate.run(
         () -> view.post(() -> requestAdInitialized(view)),
         failure ->
-            view.post(
-                () ->
-                    sendEvent(
-                        view,
-                        EVENT_AD_FAILED_TO_LOAD,
-                        ReactNativeGoogleMobileAdsCommon.buildAdErrorMap(
-                            failure.getCode(), failure.getMessage(), "load"))));
+            view.post(() ->
+                sendEvent(
+                    view,
+                    EVENT_AD_FAILED_TO_LOAD,
+                    ReactNativeGoogleMobileAdsCommon.buildAdErrorMap(
+                        failure.getCode(), failure.getMessage(), "load"))));
   }
 
   private void resolveSizes(ReactNativeAdView view) {
@@ -285,47 +284,44 @@ public class ReactNativeGoogleMobileAdsBannerAdViewManager
         // event before that runnable runs, and they would reach no listener. Each callback posts
         // its own event, so JS still gets onAdLoaded first.
         ad.setAdEventCallback(buildEventCallback(view, ad));
-        view.post(
-            () -> {
-              // Creatives / mediation can re-enable focus on the AdView after load (#813).
-              ReactNativeGoogleMobileAdsBannerAdFocus.blockHardwareBackFocus(adView);
-              ReactNativeGoogleMobileAdsBannerAdFocus.blockHardwareBackFocus(view);
-              ad.setBannerAdRefreshCallback(buildRefreshCallback(view, adView, ad));
-              AdSize size = ad.getAdSize();
-              boolean collapsible = ad.isCollapsible();
-              view.setIsCollapsible(collapsible);
-              int width;
-              int height;
-              boolean trackLayoutChanges =
-                  ReactNativeGoogleMobileAdsBannerAdLayout.usesDynamicHeight(
-                      view.getIsFluid(), collapsible);
-              if (view.getIsFluid()) {
-                width = view.getWidth();
-                height = view.getHeight();
-              } else {
-                width = size.getWidthInPixels(view.getContext());
-                height = size.getHeightInPixels(view.getContext());
-                adView.measure(width, height);
-                adView.layout(0, 0, width, height);
+        view.post(() -> {
+          // Creatives / mediation can re-enable focus on the AdView after load (#813).
+          ReactNativeGoogleMobileAdsBannerAdFocus.blockHardwareBackFocus(adView);
+          ReactNativeGoogleMobileAdsBannerAdFocus.blockHardwareBackFocus(view);
+          ad.setBannerAdRefreshCallback(buildRefreshCallback(view, adView, ad));
+          AdSize size = ad.getAdSize();
+          boolean collapsible = ad.isCollapsible();
+          view.setIsCollapsible(collapsible);
+          int width;
+          int height;
+          boolean trackLayoutChanges =
+              ReactNativeGoogleMobileAdsBannerAdLayout.usesDynamicHeight(
+                  view.getIsFluid(), collapsible);
+          if (view.getIsFluid()) {
+            width = view.getWidth();
+            height = view.getHeight();
+          } else {
+            width = size.getWidthInPixels(view.getContext());
+            height = size.getHeightInPixels(view.getContext());
+            adView.measure(width, height);
+            adView.layout(0, 0, width, height);
+          }
+          if (trackLayoutChanges) {
+            adView.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+              if (!ReactNativeGoogleMobileAdsBannerAdLayout.shouldEmitSizeChange(
+                  oldR - oldL, oldB - oldT, r - l, b - t)) {
+                return;
               }
-              if (trackLayoutChanges) {
-                adView.addOnLayoutChangeListener(
-                    (v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
-                      if (!ReactNativeGoogleMobileAdsBannerAdLayout.shouldEmitSizeChange(
-                          oldR - oldL, oldB - oldT, r - l, b - t)) {
-                        return;
-                      }
-                      WritableMap changed = Arguments.createMap();
-                      changed.putDouble("width", PixelUtil.toDIPFromPixel(r - l));
-                      changed.putDouble("height", PixelUtil.toDIPFromPixel(b - t));
-                      sendEvent(view, EVENT_SIZE_CHANGE, changed);
-                    });
-              }
-              sendEvent(
-                  view, EVENT_AD_LOADED, adLoadedPayload(width, height, ad.getResponseInfo()));
-              // Best-effort Next-Gen surface kick once presentable (#711; no pause/resume API).
-              view.refreshBannerPresentation();
+              WritableMap changed = Arguments.createMap();
+              changed.putDouble("width", PixelUtil.toDIPFromPixel(r - l));
+              changed.putDouble("height", PixelUtil.toDIPFromPixel(b - t));
+              sendEvent(view, EVENT_SIZE_CHANGE, changed);
             });
+          }
+          sendEvent(view, EVENT_AD_LOADED, adLoadedPayload(width, height, ad.getResponseInfo()));
+          // Best-effort Next-Gen surface kick once presentable (#711; no pause/resume API).
+          view.refreshBannerPresentation();
+        });
       }
 
       @Override
@@ -343,46 +339,44 @@ public class ReactNativeGoogleMobileAdsBannerAdViewManager
     return new BannerAdRefreshCallback() {
       @Override
       public void onAdRefreshed() {
-        view.post(
-            () -> {
-              if (isStaleRefresh(view, adView)) return;
-              // Undocumented whether a refresh swaps the BannerAd: read the AdView's current one,
-              // and keep click / paid events on it if it is not the one loaded first.
-              BannerAd current = currentBannerAd(adView, ad);
-              if (current != ad) {
-                current.setAdEventCallback(buildEventCallback(view, current));
-              }
-              // Each refreshed creative can re-enable focus, as after the first load (#813).
-              ReactNativeGoogleMobileAdsBannerAdFocus.blockHardwareBackFocus(adView);
-              ReactNativeGoogleMobileAdsBannerAdFocus.blockHardwareBackFocus(view);
-              int width;
-              int height;
-              if (view.getIsFluid()) {
-                width = view.getWidth();
-                height = view.getHeight();
-              } else {
-                AdSize size = current.getAdSize();
-                width = size.getWidthInPixels(view.getContext());
-                height = size.getHeightInPixels(view.getContext());
-                // Multi-size requests can refresh into another size; the RN parent never lays out
-                // the AdView, so size it here as after the first load.
-                adView.measure(width, height);
-                adView.layout(0, 0, width, height);
-              }
-              sendEvent(
-                  view, EVENT_AD_LOADED, adLoadedPayload(width, height, current.getResponseInfo()));
-              // A same-size refresh triggers no size or visibility change to kick it (#711).
-              view.refreshBannerPresentation();
-            });
+        view.post(() -> {
+          if (isStaleRefresh(view, adView)) return;
+          // Undocumented whether a refresh swaps the BannerAd: read the AdView's current one,
+          // and keep click / paid events on it if it is not the one loaded first.
+          BannerAd current = currentBannerAd(adView, ad);
+          if (current != ad) {
+            current.setAdEventCallback(buildEventCallback(view, current));
+          }
+          // Each refreshed creative can re-enable focus, as after the first load (#813).
+          ReactNativeGoogleMobileAdsBannerAdFocus.blockHardwareBackFocus(adView);
+          ReactNativeGoogleMobileAdsBannerAdFocus.blockHardwareBackFocus(view);
+          int width;
+          int height;
+          if (view.getIsFluid()) {
+            width = view.getWidth();
+            height = view.getHeight();
+          } else {
+            AdSize size = current.getAdSize();
+            width = size.getWidthInPixels(view.getContext());
+            height = size.getHeightInPixels(view.getContext());
+            // Multi-size requests can refresh into another size; the RN parent never lays out
+            // the AdView, so size it here as after the first load.
+            adView.measure(width, height);
+            adView.layout(0, 0, width, height);
+          }
+          sendEvent(
+              view, EVENT_AD_LOADED, adLoadedPayload(width, height, current.getResponseInfo()));
+          // A same-size refresh triggers no size or visibility change to kick it (#711).
+          view.refreshBannerPresentation();
+        });
       }
 
       @Override
       public void onAdFailedToRefresh(@NonNull LoadAdError error) {
-        view.post(
-            () -> {
-              if (isStaleRefresh(view, adView)) return;
-              sendEvent(view, EVENT_AD_FAILED_TO_LOAD, loadAdErrorPayload(error));
-            });
+        view.post(() -> {
+          if (isStaleRefresh(view, adView)) return;
+          sendEvent(view, EVENT_AD_FAILED_TO_LOAD, loadAdErrorPayload(error));
+        });
       }
     };
   }
@@ -428,13 +422,12 @@ public class ReactNativeGoogleMobileAdsBannerAdViewManager
 
       @Override
       public void onAppEvent(@NonNull String name, @Nullable String data) {
-        view.post(
-            () -> {
-              WritableMap payload = Arguments.createMap();
-              payload.putString("name", name);
-              payload.putString("data", data);
-              sendEvent(view, EVENT_APP_EVENT, payload);
-            });
+        view.post(() -> {
+          WritableMap payload = Arguments.createMap();
+          payload.putString("name", name);
+          payload.putString("data", data);
+          sendEvent(view, EVENT_APP_EVENT, payload);
+        });
       }
     };
   }
