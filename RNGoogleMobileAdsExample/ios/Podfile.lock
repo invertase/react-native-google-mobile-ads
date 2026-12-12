@@ -1967,7 +1967,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - RNGoogleMobileAds (17.5.0):
+  - RNGoogleMobileAds (17.6.0):
     - Google-Mobile-Ads-SDK (= 13.13.0)
     - GoogleUserMessagingPlatform (= 3.1.0)
     - hermes-engine
@@ -2333,7 +2333,7 @@ SPEC CHECKSUMS:
   ReactTestApp-DevSupport: 8c34bc3b9ee42c553e27be2172ac331d414fc852
   ReactTestApp-Resources: 1bd9ff10e4c24f2ad87101a32023721ae923bccf
   RNGMATesting: 28354db6165b9a432abd9f0284f21a446ef93e11
-  RNGoogleMobileAds: d0c3491c2187b73edea2374ad7ee1c1161d1ed4b
+  RNGoogleMobileAds: 912a08a15a140e79d4461b98105424255d5909d9
   Yoga: fe50ab299e578f397fef753cf309c6703a4db29b
 
 PODFILE CHECKSUM: e23a89f20e395404f04bafd83bdb4df9b239978d

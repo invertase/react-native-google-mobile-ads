@@ -1,3 +1,17 @@
+## [17.6.0](https://github.com/invertase/react-native-google-mobile-ads/compare/v17.5.0...v17.6.0) (2026-12-12)
+
+### Features
+
+* **consent:** expose Android UMP forceTesting ([3fcda69](https://github.com/invertase/react-native-google-mobile-ads/commit/3fcda69201dbae1557c0fc19de586ba2808da1d9))
+
+### Bug Fixes
+
+* **android:** register backend sources as Kotlin source directories for AGP 9 built-in Kotlin ([14d4d05](https://github.com/invertase/react-native-google-mobile-ads/commit/14d4d056b5b80201d201a7e8d37f0c16395f6551))
+* **consent:** default missing purpose bitfields to an empty string ([69c3a00](https://github.com/invertase/react-native-google-mobile-ads/commit/69c3a00334cd4bff1181b48b6ff798dfd7056fd3))
+* **hooks:** skip a destroyed fullscreen ad when effects reconnect ([bcc87b9](https://github.com/invertase/react-native-google-mobile-ads/commit/bcc87b982854b7776f4dee70b9b6580572de8df1))
+* **iOS:** handle missing purpose consents ([1bc81e6](https://github.com/invertase/react-native-google-mobile-ads/commit/1bc81e63cb45f3fde19140a9cf6c066d837d9b85))
+* **ios:** restore default native ad tap handling ([dbcc029](https://github.com/invertase/react-native-google-mobile-ads/commit/dbcc0291783903e6cb74f4bfc75a73e5dbaa391c))
+
 ## [17.5.0](https://github.com/invertase/react-native-google-mobile-ads/compare/v17.4.0...v17.5.0) (2026-12-03)
 
 ### Features
