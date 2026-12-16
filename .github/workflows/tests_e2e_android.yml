@@ -214,6 +214,7 @@ jobs:
             # Expand this list when Warm Gradle / emulator logs show new dynamic installs.
             PACKAGES=(
               "ndk;27.1.12297006"
+              "ndk;28.2.13676358"
               "cmake;3.22.1"
             )
             for pkg in "${PACKAGES[@]}"; do
