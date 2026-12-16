@@ -3,7 +3,7 @@ module.exports = {
     platforms: {
       android: {
         packageImportPath: 'import io.invertase.googlemobileads.ReactNativeGoogleMobileAdsPackage;',
-        cmakeListsPath: './generated/jni/CMakeLists.txt',
+        cmakeListsPath: './cmake/CMakeLists.txt',
       },
       ios: {
         scriptPhases: [

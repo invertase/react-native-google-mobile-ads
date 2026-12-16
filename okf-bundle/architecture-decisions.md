@@ -63,7 +63,12 @@ Commands: [agent command policy](testing/agent-command-policy.md). Product trees
 `packages/core/android/generated/` and iOS artifacts under
 `packages/core/ios/generated/`. Gradle, CocoaPods, and Android autolinking
 consume those package-owned trees, so consumer builds do not regenerate core
-library code.
+library code. Android autolinking enters through the handwritten
+`packages/core/android/cmake/CMakeLists.txt`, which adds the generated JNI tree
+and disables `-Wdeprecated-declarations` on its target. Newer React Native
+lines can deprecate JNI APIs the committed output still calls (0.89 deprecates
+the `cachedMethodID` `invokeJavaMethod` overload), and React Native's `-Werror`
+would otherwise fail consumer builds.
 
 Generation uses the example-owned React Native toolchain ([GMA-AD-4](#gma-ad-4))
 with `--source library`
