@@ -174,7 +174,13 @@ function checkConfigurationContracts() {
   );
   assert.match(
     read('packages/core/react-native.config.js'),
-    /\.\/generated\/jni\/CMakeLists\.txt/,
+    /\.\/cmake\/CMakeLists\.txt/,
+  );
+  const codegenCMakeWrapper = read('packages/core/android/cmake/CMakeLists.txt');
+  assert.match(codegenCMakeWrapper, /add_subdirectory\(\.\.\/generated\/jni /);
+  assert.match(
+    codegenCMakeWrapper,
+    /target_compile_options\(react_codegen_RNGoogleMobileAdsSpec PRIVATE -Wno-deprecated-declarations\)/,
   );
   assert.match(
     read('packages/core/RNGoogleMobileAds.podspec'),
