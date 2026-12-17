@@ -1,3 +1,9 @@
+## [17.6.1](https://github.com/invertase/react-native-google-mobile-ads/compare/v17.6.0...v17.6.1) (2026-12-17)
+
+### Bug Fixes
+
+* **android:** build committed codegen on react-native 0.89 ([4863865](https://github.com/invertase/react-native-google-mobile-ads/commit/48638655170488420d0c130de85b1b07038a3de0))
+
 ## [17.6.0](https://github.com/invertase/react-native-google-mobile-ads/compare/v17.5.0...v17.6.0) (2026-12-12)
 
 ### Features
