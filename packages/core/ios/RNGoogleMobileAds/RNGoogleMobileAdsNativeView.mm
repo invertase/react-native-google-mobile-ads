@@ -26,7 +26,7 @@
 #import <RNGoogleMobileAdsSpec/Props.h>
 #import <RNGoogleMobileAdsSpec/RCTComponentViewHelpers.h>
 
-#import "RCTFabricComponentsPlugins.h"
+#import <React/RCTFabricComponentsPlugins.h>
 
 using namespace facebook::react;
 

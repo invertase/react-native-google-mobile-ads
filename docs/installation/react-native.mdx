@@ -54,9 +54,9 @@ If your app uses Expo, follow [Install with Expo](/installation/expo).
 
 ## iOS packaging and frameworks (CocoaPods)
 
-This module is a CocoaPods pod only. There is no Swift Package Manager (SPM) `Package.swift` distribution yet. Until an SPM package exists, integrate the module through CocoaPods. Expo prebuild and Continuous Native Generation still resolve native modules through CocoaPods.
+CocoaPods is the default way to integrate this module, and Expo prebuild and Continuous Native Generation resolve native modules through CocoaPods by default. The module also ships a `Package.swift` for apps that opt into React Native's Swift Package Manager (SPM) integration. [iOS with Swift Package Manager](#ios-with-swift-package-manager) covers that path.
 
-By default the podspec sets `static_framework` to `false`. Under CocoaPods `use_frameworks!`, the module uses dynamic linkage unless you opt into static frameworks in the next section. That default matches `use_frameworks! :linkage => :dynamic`. It does not replace a future SPM package for apps that consume React Native Firebase, or other dependencies, through SPM only.
+By default the podspec sets `static_framework` to `false`. Under CocoaPods `use_frameworks!`, the module uses dynamic linkage unless you opt into static frameworks in the next section. That default matches `use_frameworks! :linkage => :dynamic`.
 
 ### Optionally configure iOS static frameworks
 
@@ -73,6 +73,24 @@ On a bare app, when you enable static frameworks, set `$RNGoogleMobileAdsAsStati
 ```ruby
 $RNGoogleMobileAdsAsStaticFramework = true
 ```
+
+## iOS with Swift Package Manager
+
+Recent React Native versions can link native modules with Swift Package Manager in place of CocoaPods, as an opt-in. An app that opts in picks up this module's `Package.swift` through autolinking. The package name is `RNGoogleMobileAds`, the same as the pod. The package is tested with React Native 0.89.
+
+The package refers to React Native's headers and the app's generated code by their default local paths in the app's `ios/build` directory. A remote React Native package or a custom autolinking output directory is not supported.
+
+The package resolves the Google Mobile Ads SDK and the User Messaging Platform SDK from Google's Swift packages, at the versions in `sdkVersions.ios` of this module's `package.json`.
+
+<Warning>
+  The CocoaPods version overrides (`$RNGoogleMobileAdsSDKVersion`, `$RNGoogleUmpSDKVersion`, and the
+  `RNGMA_IOS_*` environment variables) and `$RNGoogleMobileAdsAsStaticFramework` have no effect with
+  Swift Package Manager.
+</Warning>
+
+The mediation adapter packages do not ship a `Package.swift` yet. With one of them installed, autolinking stops and reports the missing `Package.swift`.
+
+On Expo, the config plugin sets the app ID and the other `Info.plist` keys, the same as with CocoaPods. On a bare app, nothing installs the [`ios_config.sh` build phase](#ios-app-id-build-phase-ios_configsh), because React Native's Swift Package Manager autolinking does not read `scriptPhases` from `react-native.config.js`. Set `GADApplicationIdentifier` and the other keys in `Info.plist` yourself, or add a Run Script build phase after Copy Bundle Resources that runs `bash "${SRCROOT}/../node_modules/react-native-google-mobile-ads/ios_config.sh"`.
 
 ## Enable SKAdNetwork to track conversions (iOS)
 
