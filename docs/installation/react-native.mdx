@@ -88,7 +88,7 @@ The package resolves the Google Mobile Ads SDK and the User Messaging Platform S
   Swift Package Manager.
 </Warning>
 
-The mediation adapter packages do not ship a `Package.swift` yet. With one of them installed, autolinking stops and reports the missing `Package.swift`.
+The scoped mediation adapter packages for AppLovin, InMobi, Liftoff Monetize (Vungle), Meta (Facebook), Mintegral, Moloco, Pangle and Unity ship a `Package.swift` too. See [Mediation with Swift Package Manager](/mediation#mediation-with-swift-package-manager-ios).
 
 On Expo, the config plugin sets the app ID and the other `Info.plist` keys, the same as with CocoaPods. On a bare app, nothing installs the [`ios_config.sh` build phase](#ios-app-id-build-phase-ios_configsh), because React Native's Swift Package Manager autolinking does not read `scriptPhases` from `react-native.config.js`. Set `GADApplicationIdentifier` and the other keys in `Info.plist` yourself, or add a Run Script build phase after Copy Bundle Resources that runs `bash "${SRCROOT}/../node_modules/react-native-google-mobile-ads/ios_config.sh"`.
 

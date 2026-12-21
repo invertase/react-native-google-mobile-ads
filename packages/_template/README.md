@@ -7,6 +7,7 @@ Scope:
 - Scoped package layout + bob/exports
 - Android Gradle hook for `com.google.ads.mediation:<network>`
 - CocoaPods hook for `GoogleMobileAdsMediation*`
+- Swift package hook for Google's `googleads-mobile-ios-mediation-*` packages
 - Optional Expo plugin slice (SKAdNetwork merge only — app IDs stay in core)
 - Public JS surface: `nativeAdapterClassName` + `networkSlug` only (no ad APIs)
 
@@ -26,6 +27,7 @@ packages/_template/
   android/src/main/...         # empty manifest + package marker
   ios/*.m                      # pod source marker
   RNGoogleMobileAdsAdapter.podspec
+  Package.swift                # Swift package for React Native's SwiftPM autolinking
   app.plugin.js + plugin/      # optional Expo SKAdNetwork merge
   react-native.config.js       # autolinking (no TurboModule)
   __tests__/                   # template surface unit tests
@@ -47,8 +49,11 @@ packages/_template/
 | `__IOS_MEDIATION_POD__` | `GoogleMobileAdsMediationAppLovin` |
 | `__IOS_MEDIATION_VERSION__` | vendor pin |
 | `__IOS_ADAPTER_CLASS__` | `GADMediationAdapterAppLovin` |
+| `__IOS_SWIFT_PACKAGE_REPOSITORY__` | `googleads-mobile-ios-mediation-applovin` |
+| `__IOS_SWIFT_PACKAGE_TAG__` | `13.7.000` for pod version `13.7.0.0` |
+| `__IOS_SWIFT_PACKAGE_PRODUCT__` | `AppLovinAdapterTarget` |
 
-4. Rename podspec / `s.name` / Android `namespace` / Java package / Expo plugin export to the network.
+4. Rename podspec / `s.name` / `Package.swift` package, product and target name / Android `namespace` / Java package / Expo plugin export to the network.
 5. Update `repository.directory`, keywords, README (Gradle/pod FQCN for GAM UI paste).
 6. Do **not** add MAX host, CloudX host, or Yandex-as-host SDKs.
 7. Peer-depend on `react-native-google-mobile-ads` only; never import core internals.

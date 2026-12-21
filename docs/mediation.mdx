@@ -50,6 +50,25 @@ requires `Google-Mobile-Ads-SDK ~> 13.11.0`, which does **not** admit core's iOS
 (`13.13.0`). See the [yandex adapter package documentation](https://github.com/invertase/react-native-google-mobile-ads/tree/main/packages/yandex)
 for the conflict and options before enabling that network.
 
+### Mediation with Swift Package Manager (iOS)
+
+An app that links native modules with [Swift Package Manager](/installation/react-native#ios-with-swift-package-manager) picks up the `Package.swift` of each installed scoped adapter package through autolinking. Each package resolves Google's Swift package of the same mediation adapter, at the version in `sdkVersions.ios.googleMobileAdsMediation` of its `package.json`:
+
+| Scoped package                              | Google Swift package                             |
+| ------------------------------------------- | ------------------------------------------------ |
+| `@react-native-google-mobile-ads/applovin`  | `googleads-mobile-ios-mediation-applovin`        |
+| `@react-native-google-mobile-ads/facebook`  | `googleads-mobile-ios-mediation-meta`            |
+| `@react-native-google-mobile-ads/inmobi`    | `googleads-mobile-ios-mediation-inmobi`          |
+| `@react-native-google-mobile-ads/mintegral` | `googleads-mobile-ios-mediation-mintegral`       |
+| `@react-native-google-mobile-ads/moloco`    | `googleads-mobile-ios-mediation-moloco`          |
+| `@react-native-google-mobile-ads/pangle`    | `googleads-mobile-ios-mediation-pangle`          |
+| `@react-native-google-mobile-ads/unity`     | `googleads-mobile-ios-mediation-unity`           |
+| `@react-native-google-mobile-ads/vungle`    | `googleads-mobile-ios-mediation-liftoffmonetize` |
+
+Google's adapter packages pin the network SDK to one exact version. Another dependency that pins a different version of the same SDK makes package resolution fail. For example, `react-native-applovin-max` and `@react-native-google-mobile-ads/applovin` must agree on the AppLovin SDK version.
+
+`@react-native-google-mobile-ads/yandex` and the LiveRamp ATS workspace package have no `Package.swift`. With one of them installed, autolinking stops and reports the missing `Package.swift`.
+
 ### Android Next-Gen and mediation hosts
 
 When the Android build selects [GMA Next-Gen](/next-gen-sdk), the scoped adapter
