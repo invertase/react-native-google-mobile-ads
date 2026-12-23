@@ -54,6 +54,7 @@
     "/plugin/",
     "/src/",
     "/LICENSE",
+    "/Package.swift",
     "/RNGoogleMobileAdsAdapterVungle.podspec",
     "/app.plugin.js",
     "/react-native.config.js"

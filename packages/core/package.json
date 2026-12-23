@@ -58,6 +58,7 @@
     "/src/",
     "/AGENTS.md",
     "/LICENSE",
+    "/Package.swift",
     "/RNGoogleMobileAds.podspec",
     "/app.plugin.js",
     "/ios_config.sh",
