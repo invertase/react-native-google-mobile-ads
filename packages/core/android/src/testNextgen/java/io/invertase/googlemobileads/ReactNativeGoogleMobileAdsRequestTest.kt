@@ -113,6 +113,48 @@ class ReactNativeGoogleMobileAdsRequestTest {
   }
 
   @Test
+  fun everyBuilder_addsMediationExtrasNextToGoogleExtras() {
+    val options =
+      JavaOnlyMap.of(
+        "networkExtras",
+        JavaOnlyMap.of("campaign", "launch"),
+        "mediationExtras",
+        JavaOnlyArray.of(
+          JavaOnlyMap.of(
+            "androidClassName",
+            TestMediationExtras::class.java.name,
+            "extras",
+            JavaOnlyMap.of("category", "news"),
+          ),
+        ),
+      )
+    val adUnitId = "/21775744923/example/unit"
+    val requests =
+      listOf(
+        ReactNativeGoogleMobileAdsCommon.buildAdRequest(adUnitId, options),
+        ReactNativeGoogleMobileAdsCommon.buildPictureInPictureAdRequest(adUnitId, options),
+        ReactNativeGoogleMobileAdsCommon.buildIconAdRequest(adUnitId, options),
+        ReactNativeGoogleMobileAdsCommon.buildSwipeableInterstitialAdRequest(adUnitId, options),
+        ReactNativeGoogleMobileAdsCommon.buildBannerAdRequest(
+          adUnitId,
+          listOf(AdSize.BANNER),
+          options,
+          false,
+        ),
+        ReactNativeGoogleMobileAdsCommon
+          .buildNativeAdRequestBuilder(adUnitId, listOf(NativeAd.NativeAdType.NATIVE), options)
+          .build(),
+      )
+
+    requests.forEach { request ->
+      val name = request.javaClass.simpleName
+      val mediationBundle = request.getAdSourceExtrasBundle(TestExtrasReceiver::class.java)
+      assertEquals(name, "news", mediationBundle?.getString("category"))
+      assertEquals(name, "launch", request.googleExtrasBundle.getString("campaign"))
+    }
+  }
+
+  @Test
   fun standardBanner_usesSingleSizeRequestShape() {
     val request =
       ReactNativeGoogleMobileAdsCommon.buildBannerAdRequest(

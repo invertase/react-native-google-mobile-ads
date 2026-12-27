@@ -257,6 +257,12 @@ public class ReactNativeGoogleMobileAdsCommon {
       }
     }
 
+    // Added before Google's extras: a later bundle for the same class replaces it.
+    for (ResolvedMediationExtras mediationExtras :
+        MediationExtrasResolver.resolve(adRequestOptions)) {
+      builder.addNetworkExtrasBundle(
+          mediationExtras.getReceiverClass(), mediationExtras.getBundle());
+    }
     builder.addNetworkExtrasBundle(AdMobAdapter.class, extras);
 
     if (adRequestOptions.hasKey("keywords")) {

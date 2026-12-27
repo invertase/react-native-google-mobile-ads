@@ -172,6 +172,7 @@ android {
 
   defaultConfig {
     multiDexEnabled = true
+    consumerProguardFiles 'consumer-rules.pro'
     manifestPlaceholders = [
       appJSONGoogleMobileAdsAppID                  : appJSONGoogleMobileAdsAppIDString,
       appJSONGoogleMobileAdsDelayAppMeasurementInit: appJSONGoogleMobileAdsDelayAppMeasurementInitBool,

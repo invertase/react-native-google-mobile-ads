@@ -83,6 +83,60 @@ describe('Admob RequestOptions', () => {
     });
   });
 
+  describe('mediationExtras', () => {
+    it.each([
+      ['{"androidClassName":"com.example.Extras"}', "' expected an array of objects"],
+      ['null', "' expected an array of objects"],
+      ['["com.example.Extras"]', "[0]' expected an object value"],
+      [
+        '[{"iosClassName":"Extras"},{"extras":{}}]',
+        "[1]' expected an androidClassName or an iosClassName",
+      ],
+      ['[{"androidClassName":1}]', "[0].androidClassName' expected a non-empty string value"],
+      [
+        '[{"androidClassName":"com.example.Extras","iosClassName":""}]',
+        "[0].iosClassName' expected a non-empty string value",
+      ],
+      [
+        '[{"iosClassName":"Extras","extras":"news"}]',
+        "[0].extras' expected an object of key/value pairs",
+      ],
+    ])('rejects %s', (json, message) => {
+      expect(() => validateAdRequestOptions({ mediationExtras: JSON.parse(json) })).toThrow(
+        `'options.mediationExtras${message}`,
+      );
+    });
+
+    it('accepts classes for one or both platforms with nested values', () => {
+      const mediationExtras = [
+        {
+          androidClassName: 'com.example.Extras',
+          iosClassName: 'Extras',
+          extras: { category: 'news', limits: { count: 2 }, tags: ['a', 'b'] },
+        },
+        { iosClassName: 'OnlyOnIos', extras: {} },
+      ];
+
+      expect(validateAdRequestOptions({ mediationExtras }).mediationExtras).toEqual(
+        mediationExtras,
+      );
+    });
+
+    it('sends empty extras when they are omitted', () => {
+      const result = validateAdRequestOptions({
+        mediationExtras: [{ androidClassName: 'com.example.Extras' }],
+      });
+
+      expect(result.mediationExtras).toEqual([
+        { androidClassName: 'com.example.Extras', extras: {} },
+      ]);
+    });
+
+    it('is absent when not provided', () => {
+      expect(validateAdRequestOptions({})).not.toHaveProperty('mediationExtras');
+    });
+  });
+
   describe('keywords', () => {
     it('throws if keywords is not an array', () => {
       expect(() =>

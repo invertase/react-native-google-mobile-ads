@@ -19,7 +19,10 @@
 #if !TARGET_OS_MACCATALYST
 
 #import "RNGoogleMobileAdsCommon.h"
+#import <React/RCTLog.h>
 #import <React/RCTUtils.h>
+#import "RNGoogleMobileAdsClassResolver.h"
+#import "RNGoogleMobileAdsMediationExtras.h"
 #import "RNGoogleMobileAdsOwnedMappers.h"
 #import "common/RNRCTEventEmitter.h"
 
@@ -87,6 +90,9 @@ NSString *const GOOGLE_MOBILE_ADS_EVENT_REWARDED_EARNED_REWARD = @"rewarded_earn
     }
   }
 
+  // Registered before Google's extras: a later registration of the same class replaces it.
+  [self registerMediationExtras:adRequestOptions[@"mediationExtras"] onRequest:request];
+
   GADExtras *networkExtras = [[GADExtras alloc] init];
   networkExtras.additionalParameters = extras;
   [request registerAdNetworkExtras:networkExtras];
@@ -120,6 +126,29 @@ NSString *const GOOGLE_MOBILE_ADS_EVENT_REWARDED_EARNED_REWARD = @"rewarded_earn
   }
 
   return request;
+}
+
++ (void)registerMediationExtras:(NSArray<NSDictionary *> *)mediationExtras
+                      onRequest:(GAMRequest *)request {
+  for (NSDictionary *entry in mediationExtras) {
+    NSString *className = entry[@"iosClassName"];
+    if (className == nil) {
+      continue;
+    }
+    id<RNGoogleMobileAdsMediationExtras> converter = [RNGoogleMobileAdsClassResolver
+        instanceOfClassNamed:className
+        conformingToProtocol:@protocol(RNGoogleMobileAdsMediationExtras)];
+    if (converter == nil) {
+      RCTLogWarn(@"Skipped mediationExtras for %@: it must exist and conform to "
+                 @"RNGoogleMobileAdsMediationExtras",
+                 className);
+      continue;
+    }
+    id<GADAdNetworkExtras> extras = [converter adNetworkExtrasFromExtras:entry[@"extras"] ?: @{}];
+    if (extras != nil) {
+      [request registerAdNetworkExtras:extras];
+    }
+  }
 }
 
 + (NSDictionary *)getCodeAndMessageFromAdError:(NSError *)error {
