@@ -126,6 +126,80 @@ npx expo run:ios
 
 To open the ad inspector from your React Native application, see [Ad inspector](/ad-inspector).
 
+## Send extras to a mediation adapter
+
+Some adapters read extra values from each ad request. `networkExtras` only reaches Google's own
+network, so use `mediationExtras` for the other networks. Each entry names a class of your app that
+turns the JavaScript values into what one adapter expects.
+
+```js
+import { InterstitialAd } from 'react-native-google-mobile-ads';
+
+InterstitialAd.createForAdRequest('ca-app-pub-3940256099942544/1033173712', {
+  mediationExtras: [
+    {
+      androidClassName: 'com.example.ads.ExampleMediationExtras',
+      iosClassName: 'ExampleMediationExtras',
+      extras: { category: 'news' },
+    },
+  ],
+});
+```
+
+`extras` accepts JSON values. Leave out the class name of a platform to send nothing there. If a
+class is missing or does not implement the interface below, the entry is skipped with a native log
+warning and the ad request continues.
+
+In an Expo app, add these classes with a [local module](https://docs.expo.dev/modules/get-started/)
+or a config plugin.
+
+### Android
+
+Implement `ReactNativeGoogleMobileAdsMediationExtras` in a class with a public no-argument
+constructor. Use the full class name, including the package, as `androidClassName`. The library
+keeps these classes when code shrinking is on. The interface is the same for the classic and the
+Next-Gen SDK.
+
+```kotlin
+package com.example.ads
+
+import android.os.Bundle
+import com.example.adapter.ExampleAdapter
+import io.invertase.googlemobileads.ReactNativeGoogleMobileAdsMediationExtras
+
+class ExampleMediationExtras : ReactNativeGoogleMobileAdsMediationExtras {
+  override fun getReceiverClass() = ExampleAdapter::class.java
+
+  override fun toBundle(extras: Map<String, Any?>) =
+    Bundle().apply { putString("category", extras["category"] as? String) }
+}
+```
+
+### iOS
+
+Conform to the `RNGoogleMobileAdsMediationExtras` protocol and return the extras object of the
+adapter.
+
+```objectivec
+#import <RNGoogleMobileAds/RNGoogleMobileAdsMediationExtras.h>
+
+@interface ExampleMediationExtras : NSObject <RNGoogleMobileAdsMediationExtras>
+@end
+
+@implementation ExampleMediationExtras
+
+- (id<GADAdNetworkExtras>)adNetworkExtrasFromExtras:(NSDictionary<NSString *, id> *)extras {
+  ExampleAdapterExtras *adapterExtras = [[ExampleAdapterExtras alloc] init];
+  adapterExtras.category = extras[@"category"];
+  return adapterExtras;
+}
+
+@end
+```
+
+In Swift, give the class an Objective-C name with `@objc(ExampleMediationExtras)` so that
+`iosClassName` can find it.
+
 ## Meta Audience Network (Facebook)
 
 Install the scoped adapter package (`@react-native-google-mobile-ads/facebook`) rather than pinning

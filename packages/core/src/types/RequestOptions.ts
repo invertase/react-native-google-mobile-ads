@@ -18,6 +18,18 @@ export interface ServerSideVerificationOptions {
   customData?: string;
 }
 
+/** Values for one third-party mediation adapter. At least one class name is required. */
+export interface MediationExtras {
+  /** Full name of an Android class that implements `ReactNativeGoogleMobileAdsMediationExtras`. */
+  androidClassName?: string;
+
+  /** Objective-C name of an iOS class that conforms to `RNGoogleMobileAdsMediationExtras`. */
+  iosClassName?: string;
+
+  /** JSON values passed to the native class. */
+  extras?: Record<string, unknown>;
+}
+
 /**
  * The `RequestOptions` interface. Used when passing additional request options before an advert is loaded.
  */
@@ -48,6 +60,9 @@ export interface RequestOptions {
    * });
    */
   networkExtras?: { [key: string]: string } & { collapsible?: CollapsiblePlacement };
+
+  /** Values for third-party mediation adapters, sent with this request only. See the Mediation guide. */
+  mediationExtras?: MediationExtras[];
 
   /**
    * An array of keywords to be sent when loading the ad.

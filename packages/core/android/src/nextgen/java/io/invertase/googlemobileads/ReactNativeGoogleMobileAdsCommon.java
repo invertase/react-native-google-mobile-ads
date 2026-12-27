@@ -187,6 +187,15 @@ public final class ReactNativeGoogleMobileAdsCommon {
     }
   }
 
+  private static void putMediationExtras(
+      BaseRequestBuilder<?> builder, ReadableMap adRequestOptions) {
+    for (ResolvedMediationExtras mediationExtras :
+        MediationExtrasResolver.resolve(adRequestOptions)) {
+      builder.putAdSourceExtrasBundle(
+          mediationExtras.getReceiverClass(), mediationExtras.getBundle());
+    }
+  }
+
   /**
    * Builds a Next-Gen request without classifying the ad unit ID. AdMob and Google Ad Manager use
    * the same request type; GAM-only fields are accepted by the builder and ignored for AdMob.
@@ -223,6 +232,7 @@ public final class ReactNativeGoogleMobileAdsCommon {
       }
     }
     builder.setGoogleExtrasBundle(extras);
+    putMediationExtras(builder, adRequestOptions);
 
     if (adRequestOptions.hasKey("keywords")) {
       for (Object keyword :
@@ -312,6 +322,7 @@ public final class ReactNativeGoogleMobileAdsCommon {
       }
     }
     builder.setGoogleExtrasBundle(extras);
+    putMediationExtras(builder, adRequestOptions);
 
     if (adRequestOptions.hasKey("keywords")) {
       for (Object keyword :
@@ -402,6 +413,7 @@ public final class ReactNativeGoogleMobileAdsCommon {
       }
     }
     builder.setGoogleExtrasBundle(extras);
+    putMediationExtras(builder, adRequestOptions);
 
     if (adRequestOptions.hasKey("keywords")) {
       for (Object keyword :
@@ -492,6 +504,7 @@ public final class ReactNativeGoogleMobileAdsCommon {
       }
     }
     builder.setGoogleExtrasBundle(extras);
+    putMediationExtras(builder, adRequestOptions);
 
     if (adRequestOptions.hasKey("keywords")) {
       for (Object keyword :
@@ -616,6 +629,7 @@ public final class ReactNativeGoogleMobileAdsCommon {
       }
     }
     builder.setGoogleExtrasBundle(extras);
+    putMediationExtras(builder, adRequestOptions);
 
     if (adRequestOptions.hasKey("keywords")) {
       for (Object keyword :
@@ -705,6 +719,7 @@ public final class ReactNativeGoogleMobileAdsCommon {
       }
     }
     builder.setGoogleExtrasBundle(extras);
+    putMediationExtras(builder, options);
     if (options.hasKey("keywords")) {
       for (Object value : Objects.requireNonNull(options.getArray("keywords")).toArrayList()) {
         builder.addKeyword((String) value);

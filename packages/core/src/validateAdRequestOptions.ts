@@ -26,7 +26,7 @@ import {
   isValidUrl,
 } from './common';
 import { version } from './version';
-import { RequestOptions } from './types/RequestOptions';
+import { MediationExtras, RequestOptions } from './types/RequestOptions';
 
 function customTargetingValueToString(key: string, value: unknown): string {
   if (isString(value)) {
@@ -41,6 +41,39 @@ function customTargetingValueToString(key: string, value: unknown): string {
   throw new Error(
     `'options.customTargeting' expected a string, number, or array of strings and numbers for object key "${key}"`,
   );
+}
+
+function validateMediationExtras(value: unknown): MediationExtras[] {
+  if (!Array.isArray(value)) {
+    throw new Error("'options.mediationExtras' expected an array of objects");
+  }
+
+  return Array.from(value, (item: unknown, index) => {
+    const name = `'options.mediationExtras[${index}]`;
+    if (!isObject(item)) {
+      throw new Error(`${name}' expected an object value`);
+    }
+
+    const { androidClassName, iosClassName, extras } = item as Partial<MediationExtras>;
+    if (isUndefined(androidClassName) && isUndefined(iosClassName)) {
+      throw new Error(`${name}' expected an androidClassName or an iosClassName`);
+    }
+    if (!isUndefined(androidClassName) && (!isString(androidClassName) || !androidClassName)) {
+      throw new Error(`${name}.androidClassName' expected a non-empty string value`);
+    }
+    if (!isUndefined(iosClassName) && (!isString(iosClassName) || !iosClassName)) {
+      throw new Error(`${name}.iosClassName' expected a non-empty string value`);
+    }
+    if (!isUndefined(extras) && !isObject(extras)) {
+      throw new Error(`${name}.extras' expected an object of key/value pairs`);
+    }
+
+    return {
+      ...(androidClassName && { androidClassName }),
+      ...(iosClassName && { iosClassName }),
+      extras: extras ?? {},
+    };
+  });
 }
 
 export function validateAdRequestOptions(options?: RequestOptions) {
@@ -76,6 +109,10 @@ export function validateAdRequestOptions(options?: RequestOptions) {
     });
 
     out.networkExtras = options.networkExtras;
+  }
+
+  if (!isUndefined(options.mediationExtras)) {
+    out.mediationExtras = validateMediationExtras(options.mediationExtras);
   }
 
   if (options.keywords) {
